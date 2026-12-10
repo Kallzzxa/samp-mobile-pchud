@@ -110,12 +110,12 @@ public class SAMP extends GTASA {
         loadLibraries();
 
         super.onCreate(savedInstanceState);
-        Toast.makeText(this, "SAMP 已启动", Toast.LENGTH_LONG).show();
+        Toast.makeText(this, "SAMP started", Toast.LENGTH_LONG).show();
 
         File extDir = getExternalFilesDir(null);
         if (extDir == null) {
             Log.e(TAG, "External files directory is unavailable!");
-            Toast.makeText(this, "游戏数据存储目录不可用", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "Game data storage directory unavailable", Toast.LENGTH_LONG).show();
             finish();
             return;
         }

@@ -68,7 +68,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="@dimen/_20sdp"
                 android:layout_weight="1"
-                android:text="编号"
+                android:text="ID"
                 android:textColor="#a9c4e4"
                 android:textSize="@dimen/_10sdp"
                 android:textStyle="bold" />
@@ -77,7 +77,7 @@
                 android:layout_width="@dimen/_40sdp"
                 android:layout_height="wrap_content"
                 android:layout_weight="5"
-                android:text="昵称"
+                android:text="Name"
                 android:textColor="#a9c4e4"
                 android:textSize="@dimen/_10sdp"
                 android:textStyle="bold" />
@@ -86,7 +86,7 @@
                 android:layout_width="@dimen/_17sdp"
                 android:layout_height="wrap_content"
                 android:layout_weight="3"
-                android:text="分数"
+                android:text="Score"
                 android:textColor="#a9c4e4"
                 android:textSize="@dimen/_10sdp"
                 android:textStyle="bold" />
@@ -95,7 +95,7 @@
                 android:layout_width="@dimen/_20sdp"
                 android:layout_height="wrap_content"
                 android:layout_weight="2"
-                android:text="延迟"
+                android:text="Ping"
                 android:textColor="#a9c4e4"
                 android:textSize="@dimen/_10sdp"
                 android:textStyle="bold" />

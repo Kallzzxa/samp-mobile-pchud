@@ -134,7 +134,7 @@ public class ModsManagerFragment extends Fragment implements LauncherThemeManage
 
         modsContent = v.findViewById(R.id.mods_content);
         GtaTabStrip modTabs = v.findViewById(R.id.mod_tabs);
-        modTabs.setTabs("Modloader", "AML 插件", "JPatch 补丁", "MonetLoader", "CLEO 脚本");
+        modTabs.setTabs("Modloader", "AML Plugins", "JPatch", "MonetLoader", "CLEO Scripts");
         modTabs.setOnTabSelectedListener((index, reselected) -> {
             if (reselected) {
                 reloadCurrentTab();
@@ -222,7 +222,7 @@ public class ModsManagerFragment extends Fragment implements LauncherThemeManage
             if (currentTab == TAB_JPATCH) {
                 if (isChecked && !prefs.getBoolean("aml_scripts", false)) {
                     prefs.edit().putBoolean("aml_scripts", true).commit();
-                    Toast.makeText(ctx, "已自动同步开启 AML（JPatch 依赖 AML 运行）", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(ctx, "Auto-enabled AML (required by JPatch)", Toast.LENGTH_SHORT).show();
                 }
                 ioExecutor.execute(() -> ModManager.syncJPatchBinaryState(ctx.getApplicationContext(), isChecked));
             }
@@ -242,68 +242,68 @@ public class ModsManagerFragment extends Fragment implements LauncherThemeManage
         File pathDir;
         switch (currentTab) {
             case TAB_MODLOADER:
-                tvSectionTitle.setText("Modloader 资源覆写");
-                tvSectionStatus.setText("状态：已就绪 · 内置 IMG+TXD 零污染覆写");
+                tvSectionTitle.setText("Modloader Overrides");
+                tvSectionStatus.setText("Status: Ready · Built-in Zero-Pollution IMG+TXD Overrider");
                 tvSectionStatus.setTextColor(accentColor);
-                tvSectionDesc.setText("无需修改官方 gta3.img 或基础贴图：内置 IMG+TXD 工具可直接导入皮肤/载具/武器模型（.dff/.ifp/.col）与 PNG/PC .txd 贴图，进游戏自动打包虚拟 models.img 并挂载自定义 texdb。");
+                tvSectionDesc.setText("No need to modify official gta3.img or base textures: built-in IMG+TXD tool imports skin/vehicle/weapon models (.dff/.ifp/.col) and PNG/PC .txd textures into a virtual models.img and mounts custom texdb on launch.");
                 pathDir = ModManager.getModLoaderDir(ctx);
-                btnActionPrimary.setText("导入皮肤/模型 (IMG+TXD)");
+                btnActionPrimary.setText("Import Skin/Model (IMG+TXD)");
                 btnActionPrimary.setOnClickListener(v -> showAssetImportSourceChooser());
-                btnActionSecondary.setText("导入完整 ZIP 模组包");
+                btnActionSecondary.setText("Import ZIP Mod Pack");
                 btnActionSecondary.setOnClickListener(v -> launchPicker(TAB_MODLOADER, new String[]{"application/zip", "application/x-zip-compressed", "*/*"}));
                 btnActionTertiary.setVisibility(View.VISIBLE);
-                btnActionTertiary.setText("新建空模组目录");
+                btnActionTertiary.setText("New Empty Mod Folder");
                 btnActionTertiary.setOnClickListener(v -> showCreateModFolderDialog());
                 break;
 
             case TAB_AML:
                 tvSectionTitle.setText("AndroidModLoader (AML)");
-                tvSectionStatus.setText("状态：已内置 AML 1.5.0 · 支持 64位/32位");
+                tvSectionStatus.setText("Status: Built-in AML 1.5.0 · Supports 64-bit/32-bit");
                 tvSectionStatus.setTextColor(accentColor);
-                tvSectionDesc.setText("加载 mods/ 目录下的原生 .so 插件。启动时会自动将包名伪装为 com.rockstargames.gtasa 并输出日志，请确保导入与当前进程一致的 " + ModManager.getProcessAbiName() + " 插件。");
+                tvSectionDesc.setText("Loads native .so plugins in mods/. Automatically spoofs package name to com.rockstargames.gtasa and writes logs. Ensure imported plugins match " + ModManager.getProcessAbiName() + ".");
                 pathDir = ModManager.getAmlModsDir(ctx);
-                btnActionPrimary.setText("导入 AML 插件 (.so)");
+                btnActionPrimary.setText("Import AML Plugin (.so)");
                 btnActionPrimary.setOnClickListener(v -> launchPicker(TAB_AML, new String[]{"*/*"}));
-                btnActionSecondary.setText("AML 核心配置");
+                btnActionSecondary.setText("AML Core Settings");
                 btnActionSecondary.setOnClickListener(v -> showAmlCoreSettingsDialog());
                 break;
 
             case TAB_JPATCH:
-                tvSectionTitle.setText("JPatch 引擎补丁");
-                tvSectionStatus.setText("正在检查 libJPatch.so 状态…");
+                tvSectionTitle.setText("JPatch Engine Patches");
+                tvSectionStatus.setText("Checking libJPatch.so status...");
                 tvSectionStatus.setTextColor(ctx.getColor(R.color.launcher_text_dim));
-                tvSectionDesc.setText("RusJJ 的 GTA:SA 2.10 修复补丁集（依赖 AML）。由于版权协议禁止重新分发二进制，请从官方页面下载对应 " + ModManager.getProcessAbiName() + " 的 libJPatch.so 后点击下方导入；右侧可直接可视化编辑 JPatch.ini。");
+                tvSectionDesc.setText("RusJJ's GTA:SA 2.10 fix patchset (requires AML). Due to licensing restrictions, download libJPatch.so for " + ModManager.getProcessAbiName() + " from the official page and import it below; edit JPatch.ini on the right.");
                 pathDir = ModManager.getJPatchConfigFile(ctx);
-                btnActionPrimary.setText("导入 libJPatch.so");
+                btnActionPrimary.setText("Import libJPatch.so");
                 btnActionPrimary.setOnClickListener(v -> launchPicker(TAB_JPATCH, new String[]{"*/*"}));
-                btnActionSecondary.setText("应用 SA-MP 安全预设");
+                btnActionSecondary.setText("Apply SA-MP Safe Preset");
                 btnActionSecondary.setOnClickListener(v -> applyJPatchSafePreset());
                 btnActionTertiary.setVisibility(View.VISIBLE);
-                btnActionTertiary.setText("新增自定义配置项");
+                btnActionTertiary.setText("Add Custom Setting");
                 btnActionTertiary.setOnClickListener(v -> showAddJPatchKeyDialog());
                 btnActionQuaternary.setVisibility(View.VISIBLE);
-                btnActionQuaternary.setText("打开 JPatch 官方页");
+                btnActionQuaternary.setText("Open JPatch Official Page");
                 btnActionQuaternary.setOnClickListener(v -> openUrl(ModManager.JPATCH_OFFICIAL_URL));
                 break;
 
             case TAB_MONET:
                 tvSectionTitle.setText("MonetLoader (Lua)");
-                tvSectionStatus.setText("状态：已内置 MonetLoader 3.8.0 · 双 ABI + 原生 SA-MP 桥接");
+                tvSectionStatus.setText("Status: Built-in MonetLoader 3.8.0 · Dual ABI + Native SA-MP Bridge");
                 tvSectionStatus.setTextColor(accentColor);
-                tvSectionDesc.setText("运行 files/monetloader/ 目录下的 .lua 脚本（LuaJIT 5.1 + mimgui + samp.events + 原生 RakHook 桥接，兼容 MoonLoader 生态），首次开启将自动释放内置 Lua 标准库。");
+                tvSectionDesc.setText("Runs .lua scripts in files/monetloader/ (LuaJIT 5.1 + mimgui + samp.events + native RakHook bridge, MoonLoader compatible). Built-in Lua stdlib extracts automatically on first enable.");
                 pathDir = ModManager.getMonetDir(ctx);
-                btnActionPrimary.setText("导入 Lua 脚本 (.lua)");
+                btnActionPrimary.setText("Import Lua Script (.lua)");
                 btnActionPrimary.setOnClickListener(v -> launchPicker(TAB_MONET, new String[]{"*/*"}));
                 btnActionSecondary.setVisibility(View.VISIBLE);
-                btnActionSecondary.setText("重装内置 Lua 标准库");
+                btnActionSecondary.setText("Reinstall Built-in Lua Libs");
                 btnActionSecondary.setOnClickListener(v -> {
                     final Context appCtx = ctx.getApplicationContext();
-                    Toast.makeText(ctx, "正在释放 MonetLoader 内置 Lua 库…", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(ctx, "Extracting MonetLoader built-in Lua libs...", Toast.LENGTH_SHORT).show();
                     ioExecutor.execute(() -> {
                         boolean ok = ModManager.ensureMonetLibsInstalled(appCtx, true);
                         if (isAdded()) {
                             requireActivity().runOnUiThread(() -> Toast.makeText(ctx,
-                                    ok ? "已重装 mimgui / samp.events / moonloader 标准库" : "释放标准库失败",
+                                    ok ? "Reinstalled mimgui / samp.events / moonloader stdlib" : "Failed to extract stdlib",
                                     Toast.LENGTH_SHORT).show());
                         }
                     });
@@ -312,24 +312,24 @@ public class ModsManagerFragment extends Fragment implements LauncherThemeManage
 
             case TAB_CLEO:
             default:
-                tvSectionTitle.setText("CLEO 脚本");
-                tvSectionStatus.setText("状态：已内置原生 CLEO 引擎 · 支持 64位/32位");
+                tvSectionTitle.setText("CLEO Scripts");
+                tvSectionStatus.setText("Status: Built-in Native CLEO Engine · 64-bit/32-bit");
                 tvSectionStatus.setTextColor(accentColor);
-                tvSectionDesc.setText("运行 files/cleo/ 目录下的 .csa/.cs（自动启动）、.csi（游戏内屏幕顶部中段向下滑动打开 CLEO 菜单调用）与 .fxt 自定义文本。双 ABI 原生兼容，自动同步联机玩家句柄。");
+                tvSectionDesc.setText("Runs .csa/.cs (auto-start), .csi (swipe down from top-center in-game to open CLEO Menu), and .fxt custom text in files/cleo/. Dual ABI native support with automatic player handle sync.");
                 pathDir = ModManager.getCleoDir(ctx);
-                btnActionPrimary.setText("导入 CLEO 脚本");
+                btnActionPrimary.setText("Import CLEO Script");
                 btnActionPrimary.setOnClickListener(v -> launchPicker(TAB_CLEO, new String[]{"*/*"}));
                 btnActionSecondary.setVisibility(View.GONE);
                 break;
         }
 
         final String pathStr = pathDir != null ? pathDir.getAbsolutePath() : "";
-        tvSectionPath.setText("路径（点按复制）：\n" + pathStr);
+        tvSectionPath.setText("Path (tap to copy):\n" + pathStr);
         tvSectionPath.setOnClickListener(v -> {
             ClipboardManager cm = (ClipboardManager) ctx.getSystemService(Context.CLIPBOARD_SERVICE);
             if (cm != null) {
                 cm.setPrimaryClip(ClipData.newPlainText("mod_path", pathStr));
-                Toast.makeText(ctx, "已复制路径", Toast.LENGTH_SHORT).show();
+                Toast.makeText(ctx, "Path copied", Toast.LENGTH_SHORT).show();
             }
         });
     }
@@ -352,8 +352,8 @@ public class ModsManagerFragment extends Fragment implements LauncherThemeManage
                 for (ModManager.ModLoaderEntry e : list) {
                     RowItem r = new RowItem();
                     r.title = e.name;
-                    r.subtitle = e.fileCount + " 个文件 · " + Utils.convertBytesToString(e.totalBytes) + " · 优先级 " + e.priority;
-                    r.badge = e.enabled ? "已启用" : "已禁用";
+                    r.subtitle = e.fileCount + " files · " + Utils.convertBytesToString(e.totalBytes) + " · Priority " + e.priority;
+                    r.badge = e.enabled ? "Enabled" : "Disabled";
                     r.badgeDanger = !e.enabled;
                     r.checked = e.enabled;
                     r.showUpDown = true;
@@ -367,9 +367,9 @@ public class ModsManagerFragment extends Fragment implements LauncherThemeManage
                     RowItem r = new RowItem();
                     r.title = e.displayName;
                     r.subtitle = Utils.convertBytesToString(e.sizeBytes)
-                            + (e.isJPatch ? " · JPatch 补丁插件" : " · AML 原生插件")
-                            + (e.abiCompatible ? "" : " · 与当前进程架构不匹配！");
-                    r.badge = e.abiCompatible ? e.abiLabel : ("不兼容: " + e.abiLabel);
+                            + (e.isJPatch ? " · JPatch Plugin" : " · AML Plugin")
+                            + (e.abiCompatible ? "" : " · ABI mismatch!");
+                    r.badge = e.abiCompatible ? e.abiLabel : ("Incompatible: " + e.abiLabel);
                     r.badgeDanger = !e.abiCompatible;
                     r.checked = e.enabled;
                     r.showDelete = true;
@@ -379,14 +379,14 @@ public class ModsManagerFragment extends Fragment implements LauncherThemeManage
             } else if (tab == TAB_JPATCH) {
                 ModManager.FileModEntry jpBin = ModManager.findJPatchBinary(appCtx);
                 if (jpBin == null) {
-                    jpatchStatusText = "未检测到 libJPatch.so — 请先点击下方导入（当前可预先编辑配置）";
+                    jpatchStatusText = "libJPatch.so not detected — import below first (you can pre-edit settings now)";
                     jpatchStatusOk = false;
                 } else if (!jpBin.abiCompatible) {
-                    jpatchStatusText = "已检测到 " + jpBin.displayName + "，但架构为 " + jpBin.abiLabel + "（与当前进程不匹配！）";
+                    jpatchStatusText = "Detected " + jpBin.displayName + ", but ABI is " + jpBin.abiLabel + " (mismatch!)";
                     jpatchStatusOk = false;
                 } else {
-                    jpatchStatusText = "已安装：" + jpBin.displayName + " (" + jpBin.abiLabel + ") · "
-                            + (jpBin.enabled ? "已启用" : "已禁用");
+                    jpatchStatusText = "Installed: " + jpBin.displayName + " (" + jpBin.abiLabel + ") · "
+                            + (jpBin.enabled ? "Enabled" : "Disabled");
                     jpatchStatusOk = true;
                 }
 
@@ -396,7 +396,7 @@ public class ModsManagerFragment extends Fragment implements LauncherThemeManage
                     r.title = opt.title;
                     r.subtitle = opt.key + " — " + opt.description;
                     if (!opt.safeForSamp) {
-                        r.badge = "联机慎用";
+                        r.badge = "Caution";
                         r.badgeDanger = true;
                     } else if (!opt.fromKnownCatalog) {
                         r.badge = opt.section;
@@ -418,8 +418,8 @@ public class ModsManagerFragment extends Fragment implements LauncherThemeManage
                 for (ModManager.FileModEntry e : list) {
                     RowItem r = new RowItem();
                     r.title = e.displayName;
-                    r.subtitle = Utils.convertBytesToString(e.sizeBytes) + " · Lua 脚本";
-                    r.badge = e.enabled ? "已启用" : "已禁用";
+                    r.subtitle = Utils.convertBytesToString(e.sizeBytes) + " · Lua Script";
+                    r.badge = e.enabled ? "Enabled" : "Disabled";
                     r.badgeDanger = !e.enabled;
                     r.checked = e.enabled;
                     r.showDelete = true;
@@ -431,8 +431,8 @@ public class ModsManagerFragment extends Fragment implements LauncherThemeManage
                 for (ModManager.FileModEntry e : list) {
                     RowItem r = new RowItem();
                     r.title = e.displayName;
-                    r.subtitle = Utils.convertBytesToString(e.sizeBytes) + " · CLEO 脚本";
-                    r.badge = e.enabled ? "已启用" : "已禁用";
+                    r.subtitle = Utils.convertBytesToString(e.sizeBytes) + " · CLEO Script";
+                    r.badge = e.enabled ? "Enabled" : "Disabled";
                     r.badgeDanger = !e.enabled;
                     r.checked = e.enabled;
                     r.showDelete = true;
@@ -470,15 +470,15 @@ public class ModsManagerFragment extends Fragment implements LauncherThemeManage
     private String emptyHintForTab(int tab) {
         switch (tab) {
             case TAB_MODLOADER:
-                return "暂无 Modloader 模组包\n点击右侧「导入皮肤/模型 (IMG+TXD)」或「导入完整 ZIP 模组包」，也可手动放入 files/modloader/";
+                return "No Modloader packs yet\nTap 'Import Skin/Model (IMG+TXD)' or 'Import ZIP Mod Pack', or place folders into files/modloader/";
             case TAB_AML:
-                return "暂无 AML 插件 (.so)\n点击右侧「导入 AML 插件 (.so)」或放入 Android/data/com.sampmobile.launcher/mods/";
+                return "No AML plugins (.so) yet\nTap 'Import AML Plugin (.so)' or place them into Android/data/com.sampmobile.launcher/mods/";
             case TAB_MONET:
-                return "暂无 MonetLoader Lua 脚本\n点击右侧「导入 Lua 脚本 (.lua)」或放入 files/monetloader/";
+                return "No MonetLoader Lua scripts yet\nTap 'Import Lua Script (.lua)' or place them into files/monetloader/";
             case TAB_CLEO:
-                return "暂无 CLEO 脚本\n点击右侧「导入 CLEO 脚本」或放入 files/cleo/";
+                return "No CLEO scripts yet\nTap 'Import CLEO Script' or place them into files/cleo/";
             default:
-                return "暂无条目";
+                return "No entries";
         }
     }
 
@@ -487,45 +487,45 @@ public class ModsManagerFragment extends Fragment implements LauncherThemeManage
         try {
             filePickerLauncher.launch(mimeTypes);
         } catch (Exception e) {
-            Toast.makeText(requireContext(), "无法打开系统文件选择器: " + e.getMessage(), Toast.LENGTH_LONG).show();
+            Toast.makeText(requireContext(), "Unable to open system file picker: " + e.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
 
     private void handleImportedFile(int tab, Uri uri) {
         Context appCtx = requireContext().getApplicationContext();
-        Toast.makeText(requireContext(), "正在导入…", Toast.LENGTH_SHORT).show();
+        Toast.makeText(requireContext(), "Importing...", Toast.LENGTH_SHORT).show();
         ioExecutor.execute(() -> {
             String msg;
             try {
                 if (tab == TAB_MODLOADER) {
                     String folder = ModManager.importModLoaderZip(appCtx, uri);
-                    msg = "已导入模组包：" + folder;
+                    msg = "Imported mod pack: " + folder;
                 } else if (tab == TAB_AML || tab == TAB_JPATCH) {
                     String origName = ModManager.queryDisplayName(appCtx, uri);
                     if (origName == null || !origName.toLowerCase(Locale.ROOT).endsWith(".so")) {
-                        throw new IllegalArgumentException("请选择 .so 格式的插件文件");
+                        throw new IllegalArgumentException("Please select a .so plugin file");
                     }
                     File dest = ModManager.importFileToDir(appCtx, uri, ModManager.getAmlModsDir(appCtx),
                             tab == TAB_JPATCH ? "libJPatch.so" : "plugin.so");
                     ModManager.ElfInfo elf = ModManager.inspectElfAbi(dest);
                     if (!elf.valid) {
                         dest.delete();
-                        throw new IllegalArgumentException("导入的文件不是有效的 Android .so (ELF) 库");
+                        throw new IllegalArgumentException("Selected file is not a valid Android .so (ELF) library");
                     }
                     if (!elf.matchesProcess) {
-                        msg = "已导入 " + dest.getName() + "，注意：该插件为 " + elf.abiName + "，与当前 " + ModManager.getProcessAbiLabel() + " 不匹配！";
+                        msg = "Imported " + dest.getName() + ", warning: ABI is " + elf.abiName + ", which does not match " + ModManager.getProcessAbiLabel() + "!";
                     } else {
-                        msg = "已导入 " + dest.getName() + " (" + elf.abiName + ")";
+                        msg = "Imported " + dest.getName() + " (" + elf.abiName + ")";
                     }
                 } else if (tab == TAB_MONET) {
                     File dest = ModManager.importFileToDir(appCtx, uri, ModManager.getMonetDir(appCtx), "script.lua");
-                    msg = "已导入 Lua 脚本：" + dest.getName();
+                    msg = "Imported Lua script: " + dest.getName();
                 } else {
                     File dest = ModManager.importFileToDir(appCtx, uri, ModManager.getCleoDir(appCtx), "script.csa");
-                    msg = "已导入 CLEO 脚本：" + dest.getName();
+                    msg = "Imported CLEO script: " + dest.getName();
                 }
             } catch (Exception e) {
-                msg = "导入失败：" + e.getMessage();
+                msg = "Import failed: " + e.getMessage();
             }
 
             final String finalMsg = msg;
@@ -540,16 +540,16 @@ public class ModsManagerFragment extends Fragment implements LauncherThemeManage
 
     private void showCreateModFolderDialog() {
         EditText input = new EditText(requireContext());
-        input.setHint("输入模组文件夹名称（如 HD_Roads）");
+        input.setHint("Enter mod folder name (e.g. HD_Roads)");
         int pad = (int) (16 * getResources().getDisplayMetrics().density);
         LinearLayout wrap = new LinearLayout(requireContext());
         wrap.setPadding(pad, pad / 2, pad, 0);
         wrap.addView(input, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         new AlertDialog.Builder(requireContext())
-                .setTitle("新建 Modloader 目录")
+                .setTitle("New Modloader Folder")
                 .setView(wrap)
-                .setPositiveButton("创建", (d, w) -> {
+                .setPositiveButton("Create", (d, w) -> {
                     String name = input.getText().toString().trim();
                     if (name.isEmpty()) return;
                     Context appCtx = requireContext().getApplicationContext();
@@ -559,13 +559,13 @@ public class ModsManagerFragment extends Fragment implements LauncherThemeManage
                         requireActivity().runOnUiThread(() -> {
                             if (!isAdded()) return;
                             Toast.makeText(requireContext(),
-                                    created != null ? ("已创建目录：" + created.getName()) : "创建目录失败",
+                                    created != null ? ("Created folder: " + created.getName()) : "Failed to create folder",
                                     Toast.LENGTH_SHORT).show();
                             reloadCurrentTab();
                         });
                     });
                 })
-                .setNegativeButton("取消", null)
+                .setNegativeButton("Cancel", null)
                 .show();
     }
 
@@ -574,11 +574,11 @@ public class ModsManagerFragment extends Fragment implements LauncherThemeManage
     private void showAssetImportSourceChooser() {
         Context ctx = requireContext();
         String[] choices = {
-                "从 ZIP 压缩包导入（自动识别 .dff + .png / PC .txd）",
-                "多选散文件导入（.dff / .ifp / .col / .txd / .png）"
+                "Import from ZIP archive (auto-detect .dff + .png / PC .txd)",
+                "Import loose files (.dff / .ifp / .col / .txd / .png)"
         };
         new AlertDialog.Builder(ctx)
-                .setTitle("内置 IMG + TXD 零污染导入")
+                .setTitle("Zero-Pollution IMG + TXD Import")
                 .setItems(choices, (d, which) -> {
                     if (which == 0) {
                         launchPicker(IMPORT_MODE_ASSET_TOOL_ZIP,
@@ -587,11 +587,11 @@ public class ModsManagerFragment extends Fragment implements LauncherThemeManage
                         try {
                             multiFilePickerLauncher.launch(new String[]{"*/*"});
                         } catch (Exception e) {
-                            Toast.makeText(ctx, "无法打开多文件选择器: " + e.getMessage(), Toast.LENGTH_LONG).show();
+                            Toast.makeText(ctx, "Unable to open multi-file picker: " + e.getMessage(), Toast.LENGTH_LONG).show();
                         }
                     }
                 })
-                .setNegativeButton("取消", null)
+                .setNegativeButton("Cancel", null)
                 .show();
     }
 
@@ -603,12 +603,12 @@ public class ModsManagerFragment extends Fragment implements LauncherThemeManage
         StringBuilder summary = new StringBuilder();
         if (uris.size() == 1) {
             String name = ModManager.queryDisplayName(ctx, uris.get(0));
-            if (name == null) name = "所选文件";
-            summary.append("已选文件：").append(name);
+            if (name == null) name = "Selected File";
+            summary.append("Selected file: ").append(name);
             int dot = name.lastIndexOf('.');
             suggestedPack = (dot > 0) ? name.substring(0, dot) : name;
         } else {
-            summary.append("已多选 ").append(uris.size()).append(" 个文件：");
+            summary.append("Selected ").append(uris.size()).append(" files: ");
             int shown = 0;
             for (Uri u : uris) {
                 String n = ModManager.queryDisplayName(ctx, u);
@@ -618,12 +618,12 @@ public class ModsManagerFragment extends Fragment implements LauncherThemeManage
                     suggestedPack = (dot > 0) ? n.substring(0, dot) : n;
                 }
                 if (shown < 3) {
-                    if (shown > 0) summary.append("、");
+                    if (shown > 0) summary.append(", ");
                     summary.append(n);
                     shown++;
                 }
             }
-            if (uris.size() > 3) summary.append(" 等");
+            if (uris.size() > 3) summary.append(" etc.");
             if (suggestedPack.isEmpty()) suggestedPack = "CustomSkin";
         }
         suggestedPack = suggestedPack.replaceAll("[\\\\/:*?\"<>|]", "_").trim();
@@ -642,36 +642,36 @@ public class ModsManagerFragment extends Fragment implements LauncherThemeManage
         layout.addView(tvSummary);
 
         TextView lblPack = new TextView(ctx);
-        lblPack.setText("\n模组包名称（生成在 modloader/<名称>/，可随时开关或删除）：");
+        lblPack.setText("\nMod pack name (created in modloader/<name>/, toggle or remove anytime):");
         lblPack.setTextSize(12);
         layout.addView(lblPack);
 
         EditText etPack = new EditText(ctx);
         etPack.setText(suggestedPack);
-        etPack.setHint("如 MaiShiranui_Skin1");
+        etPack.setHint("e.g. MaiShiranui_Skin1");
         etPack.setSingleLine(true);
         layout.addView(etPack);
 
         TextView lblTarget = new TextView(ctx);
-        lblTarget.setText("\n目标模型名（可选；留空 = 保持原 .dff 文件名，如皮肤/载具需改名请点击下方速查）：");
+        lblTarget.setText("\nTarget model name (optional; blank = keep original .dff name, or pick below to replace a skin/vehicle):");
         lblTarget.setTextSize(12);
         layout.addView(lblTarget);
 
         EditText etTarget = new EditText(ctx);
-        etTarget.setHint("留空保持原名，或填如 truth / infernus");
+        etTarget.setHint("Leave blank to keep name, or e.g. truth / infernus");
         etTarget.setSingleLine(true);
         layout.addView(etTarget);
 
         LinearLayout btnRow = new LinearLayout(ctx);
         btnRow.setOrientation(LinearLayout.HORIZONTAL);
         Button btnPickSkin = new Button(ctx);
-        btnPickSkin.setText("选择皮肤 ID");
+        btnPickSkin.setText("Pick Skin ID");
         btnPickSkin.setOnClickListener(v -> showIdeSelectorDialog(true, etTarget));
         Button btnPickVeh = new Button(ctx);
-        btnPickVeh.setText("选择载具 ID");
+        btnPickVeh.setText("Pick Vehicle ID");
         btnPickVeh.setOnClickListener(v -> showIdeSelectorDialog(false, etTarget));
         Button btnClearTarget = new Button(ctx);
-        btnClearTarget.setText("保持原名");
+        btnClearTarget.setText("Keep Original");
         btnClearTarget.setOnClickListener(v -> etTarget.setText(""));
 
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
@@ -681,26 +681,26 @@ public class ModsManagerFragment extends Fragment implements LauncherThemeManage
         layout.addView(btnRow);
 
         TextView tvHint = new TextView(ctx);
-        tvHint.setText("\n说明：PNG/JPG/WEBP 与 PC .txd 会自动编译为 Android 贴图库，.dff/.ifp/.col 在进游戏时自动装入虚拟 models.img，完全不修改官方 gta3.img。");
+        tvHint.setText("\nNote: PNG/JPG/WEBP and PC .txd are automatically compiled into an Android texdb; .dff/.ifp/.col load into virtual models.img without modifying gta3.img.");
         tvHint.setTextSize(11);
         layout.addView(tvHint);
 
         new AlertDialog.Builder(ctx)
-                .setTitle("配置并编译模型 / 贴图包")
+                .setTitle("Configure & Compile Model / Texture Pack")
                 .setView(sv)
-                .setPositiveButton("开始编译并安装", (d, w) -> {
+                .setPositiveButton("Compile & Install", (d, w) -> {
                     String packName = etPack.getText().toString().trim();
                     String targetModel = etTarget.getText().toString().trim();
                     runAssetImport(uris, packName, targetModel.isEmpty() ? null : targetModel);
                 })
-                .setNegativeButton("取消", null)
+                .setNegativeButton("Cancel", null)
                 .show();
     }
 
     private void showIdeSelectorDialog(boolean isSkins, EditText targetField) {
         Context ctx = requireContext();
         Context appCtx = ctx.getApplicationContext();
-        Toast.makeText(ctx, isSkins ? "正在读取 SAMP/peds.ide…" : "正在读取 SAMP/vehicles.ide…", Toast.LENGTH_SHORT).show();
+        Toast.makeText(ctx, isSkins ? "Reading SAMP/peds.ide..." : "Reading SAMP/vehicles.ide...", Toast.LENGTH_SHORT).show();
 
         ioExecutor.execute(() -> {
             List<ModAssetTool.IdeEntry> allEntries = isSkins
@@ -712,7 +712,7 @@ public class ModsManagerFragment extends Fragment implements LauncherThemeManage
                 if (!isAdded()) return;
                 if (allEntries.isEmpty()) {
                     Toast.makeText(ctx,
-                            isSkins ? "未找到 SAMP/peds.ide（请先部署游戏数据）" : "未找到 SAMP/vehicles.ide（请先部署游戏数据）",
+                            isSkins ? "SAMP/peds.ide not found (please install game data first)" : "SAMP/vehicles.ide not found (please install game data first)",
                             Toast.LENGTH_LONG).show();
                     return;
                 }
@@ -723,7 +723,7 @@ public class ModsManagerFragment extends Fragment implements LauncherThemeManage
                 box.setPadding(pad, pad / 2, pad, pad / 2);
 
                 EditText etSearch = new EditText(ctx);
-                etSearch.setHint(isSkins ? "搜索皮肤 ID 或名称（如 1 / truth / swat）" : "搜索载具 ID 或名称（如 411 / infernus / sultan）");
+                etSearch.setHint(isSkins ? "Search skin ID or name (e.g. 1 / truth / swat)" : "Search vehicle ID or name (e.g. 411 / infernus / sultan)");
                 etSearch.setSingleLine(true);
                 box.addView(etSearch);
 
@@ -738,9 +738,9 @@ public class ModsManagerFragment extends Fragment implements LauncherThemeManage
                 box.addView(lv, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, listHeight));
 
                 AlertDialog pickerDlg = new AlertDialog.Builder(ctx)
-                        .setTitle(isSkins ? "选择目标 SA-MP 皮肤" : "选择目标 SA-MP 载具")
+                        .setTitle(isSkins ? "Select Target SA-MP Skin" : "Select Target SA-MP Vehicle")
                         .setView(box)
-                        .setNegativeButton("取消", null)
+                        .setNegativeButton("Cancel", null)
                         .create();
 
                 etSearch.addTextChangedListener(new TextWatcher() {
@@ -767,7 +767,7 @@ public class ModsManagerFragment extends Fragment implements LauncherThemeManage
                     if (position >= 0 && position < filtered.size()) {
                         ModAssetTool.IdeEntry picked = filtered.get(position);
                         targetField.setText(picked.modelName);
-                        Toast.makeText(ctx, "已选 " + picked.displayLabel(), Toast.LENGTH_SHORT).show();
+                        Toast.makeText(ctx, "Selected " + picked.displayLabel(), Toast.LENGTH_SHORT).show();
                         pickerDlg.dismiss();
                     }
                 });
@@ -784,10 +784,10 @@ public class ModsManagerFragment extends Fragment implements LauncherThemeManage
         TextView tvProg = new TextView(ctx);
         int pad = (int) (18 * getResources().getDisplayMetrics().density);
         tvProg.setPadding(pad, pad, pad, pad);
-        tvProg.setText("准备解析并编译资产…");
+        tvProg.setText("Preparing to parse and compile assets...");
 
         AlertDialog progDlg = new AlertDialog.Builder(ctx)
-                .setTitle("正在编译安装模组")
+                .setTitle("Compiling & Installing Mod")
                 .setView(tvProg)
                 .setCancelable(false)
                 .create();
@@ -829,32 +829,32 @@ public class ModsManagerFragment extends Fragment implements LauncherThemeManage
                     reloadCurrentTab();
 
                     StringBuilder detail = new StringBuilder();
-                    detail.append("模组包目录：modloader/").append(res.packName).append("\n");
-                    detail.append("• 模型文件：").append(res.modelCount).append(" 个（进游戏自动装入虚拟 models.img）\n");
+                    detail.append("Mod pack path: modloader/").append(res.packName).append("\n");
+                    detail.append("• Model files: ").append(res.modelCount).append(" (loaded into virtual models.img on launch)\n");
                     if (res.renamedPrimaryModel != null) {
-                        detail.append("• 主模型已重命名为：").append(res.renamedPrimaryModel).append("\n");
+                        detail.append("• Primary model renamed to: ").append(res.renamedPrimaryModel).append("\n");
                     }
                     if (res.compiledTextureCount > 0) {
-                        detail.append("• 已编译贴图：").append(res.compiledTextureCount)
-                                .append(" 张 → texdb/").append(res.texDbName).append("/\n");
+                        detail.append("• Compiled textures: ").append(res.compiledTextureCount)
+                                .append(" -> texdb/").append(res.texDbName).append("/\n");
                     }
                     if (res.passthroughFileCount > 0) {
-                        detail.append("• 原样导入附带文件：").append(res.passthroughFileCount).append(" 个\n");
+                        detail.append("• Extra files copied as-is: ").append(res.passthroughFileCount).append("\n");
                     }
                     if (enabledNow) {
-                        detail.append("• 已自动开启 Modloader 总开关\n");
+                        detail.append("• Automatically enabled Modloader master toggle\n");
                     }
                     if (!res.warnings.isEmpty()) {
-                        detail.append("\n注意事项：\n");
+                        detail.append("\nNotes:\n");
                         for (String w : res.warnings) {
                             detail.append("- ").append(w).append("\n");
                         }
                     }
 
                     new AlertDialog.Builder(getContext())
-                            .setTitle("编译并安装成功")
+                            .setTitle("Compiled & Installed")
                             .setMessage(detail.toString().trim())
-                            .setPositiveButton("确定", null)
+                            .setPositiveButton("OK", null)
                             .show();
                 });
             } catch (Exception e) {
@@ -864,9 +864,9 @@ public class ModsManagerFragment extends Fragment implements LauncherThemeManage
                     if (progDlg.isShowing()) progDlg.dismiss();
                     if (!isAdded() || getContext() == null) return;
                     new AlertDialog.Builder(getContext())
-                            .setTitle("导入失败")
+                            .setTitle("Import Failed")
                             .setMessage(e.getMessage() != null ? e.getMessage() : e.toString())
-                            .setPositiveButton("确定", null)
+                            .setPositiveButton("OK", null)
                             .show();
                 });
             }
@@ -883,7 +883,7 @@ public class ModsManagerFragment extends Fragment implements LauncherThemeManage
         layout.setPadding(pad, pad / 2, pad, 0);
 
         TextView lblFake = new TextView(ctx);
-        lblFake.setText("伪装包名 (FakePackageName，供 GTA:SA 插件识别)：");
+        lblFake.setText("Spoofed package name (FakePackageName for GTA:SA plugins):");
         lblFake.setTextSize(12);
         layout.addView(lblFake);
 
@@ -893,29 +893,29 @@ public class ModsManagerFragment extends Fragment implements LauncherThemeManage
         layout.addView(etFake);
 
         CheckBox cbOverlay = new CheckBox(ctx);
-        cbOverlay.setText("进游戏时显示 AML 已加载模组提示（Android 12+ 建议关闭，以免遮挡输入法）");
+        cbOverlay.setText("Show AML loaded-mods overlay on launch (disable on Android 12+ to avoid blocking IME)");
         cbOverlay.setChecked(cur.showModsOverlay);
         layout.addView(cbOverlay);
 
         CheckBox cbLogFile = new CheckBox(ctx);
-        cbLogFile.setText("将 AML 运行日志写入 android_log_print.txt");
+        cbLogFile.setText("Write AML logs to android_log_print.txt");
         cbLogFile.setChecked(cur.printLogsToFile);
         layout.addView(cbLogFile);
 
         CheckBox cbVerbose = new CheckBox(ctx);
-        cbVerbose.setText("详细日志输出（记录 INFO 级别加载信息）");
+        cbVerbose.setText("Verbose logging (include INFO-level load messages)");
         cbVerbose.setChecked(cur.verboseLogs);
         layout.addView(cbVerbose);
 
         CheckBox cbSignal = new CheckBox(ctx);
-        cbSignal.setText("启用 AML 崩溃信号捕获（默认关闭，推荐保留本端原生崩溃日志）");
+        cbSignal.setText("Enable AML crash signal handler (off by default; keeps client crash logs)");
         cbSignal.setChecked(cur.signalHandler);
         layout.addView(cbSignal);
 
         new AlertDialog.Builder(ctx)
-                .setTitle("AML 核心配置 (ModLoaderCore.ini)")
+                .setTitle("AML Core Settings (ModLoaderCore.ini)")
                 .setView(layout)
-                .setPositiveButton("保存", (d, w) -> {
+                .setPositiveButton("Save", (d, w) -> {
                     ModManager.AmlCoreSettings updated = new ModManager.AmlCoreSettings();
                     updated.fakePackageName = etFake.getText().toString().trim();
                     updated.showModsOverlay = cbOverlay.isChecked();
@@ -927,30 +927,30 @@ public class ModsManagerFragment extends Fragment implements LauncherThemeManage
                         ModManager.saveAmlCoreSettings(appCtx, updated);
                         if (!isAdded()) return;
                         requireActivity().runOnUiThread(() ->
-                                Toast.makeText(ctx, "已保存 ModLoaderCore.ini", Toast.LENGTH_SHORT).show());
+                                Toast.makeText(ctx, "Saved ModLoaderCore.ini", Toast.LENGTH_SHORT).show());
                     });
                 })
-                .setNegativeButton("取消", null)
+                .setNegativeButton("Cancel", null)
                 .show();
     }
 
     private void applyJPatchSafePreset() {
         Context ctx = requireContext();
         new AlertDialog.Builder(ctx)
-                .setTitle("应用 SA-MP 安全预设")
-                .setMessage("将为 JPatch.ini 写入 SA-MP 2.10 安全推荐值：开启 2.10 防崩/雾墙/高帧率物理/NEON 优化，关闭与本端冲突的 UVAnim/强锁贴图格式/流送内存重复扩容项。是否继续？")
-                .setPositiveButton("应用", (d, w) -> {
+                .setTitle("Apply SA-MP Safe Preset")
+                .setMessage("Writes SA-MP 2.10 recommended values to JPatch.ini: enables 2.10 crash fixes, fog wall, high-FPS physics, and NEON patches while disabling conflicting UVAnim/forced texture formats/duplicate streaming memory options. Continue?")
+                .setPositiveButton("Apply", (d, w) -> {
                     Context appCtx = ctx.getApplicationContext();
                     ioExecutor.execute(() -> {
                         ModManager.applyJPatchSampSafePreset(appCtx);
                         if (!isAdded()) return;
                         requireActivity().runOnUiThread(() -> {
-                            Toast.makeText(ctx, "已应用 SA-MP 安全预设到 JPatch.ini", Toast.LENGTH_SHORT).show();
+                            Toast.makeText(ctx, "Applied SA-MP safe preset to JPatch.ini", Toast.LENGTH_SHORT).show();
                             reloadCurrentTab();
                         });
                     });
                 })
-                .setNegativeButton("取消", null)
+                .setNegativeButton("Cancel", null)
                 .show();
     }
 
@@ -962,23 +962,23 @@ public class ModsManagerFragment extends Fragment implements LauncherThemeManage
         layout.setPadding(pad, pad / 2, pad, 0);
 
         EditText etSec = new EditText(ctx);
-        etSec.setHint("节名 Section（默认 Patches）");
+        etSec.setHint("Section (default: Patches)");
         etSec.setText("Patches");
         layout.addView(etSec);
 
         EditText etKey = new EditText(ctx);
-        etKey.setHint("配置键 Key（如 FixWaterQuadrant）");
+        etKey.setHint("Key (e.g. FixWaterQuadrant)");
         layout.addView(etKey);
 
         EditText etVal = new EditText(ctx);
-        etVal.setHint("值 Value（如 1 或 0）");
+        etVal.setHint("Value (e.g. 1 or 0)");
         etVal.setText("1");
         layout.addView(etVal);
 
         new AlertDialog.Builder(ctx)
-                .setTitle("新增 JPatch.ini 配置项")
+                .setTitle("Add JPatch.ini Entry")
                 .setView(layout)
-                .setPositiveButton("保存", (d, w) -> {
+                .setPositiveButton("Save", (d, w) -> {
                     String rawSec = etSec.getText().toString().trim();
                     final String sec = rawSec.isEmpty() ? "Patches" : rawSec;
                     final String key = etKey.getText().toString().trim();
@@ -989,12 +989,12 @@ public class ModsManagerFragment extends Fragment implements LauncherThemeManage
                         ModManager.saveJPatchOption(appCtx, sec, key, val);
                         if (!isAdded()) return;
                         requireActivity().runOnUiThread(() -> {
-                            Toast.makeText(ctx, "已写入 " + key + "=" + val, Toast.LENGTH_SHORT).show();
+                            Toast.makeText(ctx, "Saved " + key + "=" + val, Toast.LENGTH_SHORT).show();
                             reloadCurrentTab();
                         });
                     });
                 })
-                .setNegativeButton("取消", null)
+                .setNegativeButton("Cancel", null)
                 .show();
     }
 
@@ -1009,9 +1009,9 @@ public class ModsManagerFragment extends Fragment implements LauncherThemeManage
         wrap.addView(etVal, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         new AlertDialog.Builder(ctx)
-                .setTitle("编辑 " + opt.key)
+                .setTitle("Edit " + opt.key)
                 .setView(wrap)
-                .setPositiveButton("保存", (d, w) -> {
+                .setPositiveButton("Save", (d, w) -> {
                     String val = etVal.getText().toString().trim();
                     opt.value = val;
                     Context appCtx = ctx.getApplicationContext();
@@ -1021,20 +1021,20 @@ public class ModsManagerFragment extends Fragment implements LauncherThemeManage
                         requireActivity().runOnUiThread(this::reloadCurrentTab);
                     });
                 })
-                .setNegativeButton("取消", null)
+                .setNegativeButton("Cancel", null)
                 .show();
     }
 
     private void showLogsDialog() {
         Context ctx = requireContext();
         String[] choices = {
-                "AML 日志 (android_log_print.txt)",
-                "最新客户端日志 (ModLoader / Hook)",
-                "MonetLoader 日志 (logs/monetloader.log)",
-                "CLEO 引擎日志 (cleo/cleo.log)"
+                "AML Log (android_log_print.txt)",
+                "Latest Client Log (ModLoader / Hook)",
+                "MonetLoader Log (logs/monetloader.log)",
+                "CLEO Engine Log (cleo/cleo.log)"
         };
         new AlertDialog.Builder(ctx)
-                .setTitle("选择要查看的日志")
+                .setTitle("Select Log to View")
                 .setItems(choices, (d, which) -> {
                     Context appCtx = ctx.getApplicationContext();
                     ioExecutor.execute(() -> {
@@ -1046,7 +1046,7 @@ public class ModsManagerFragment extends Fragment implements LauncherThemeManage
 
                         String content = ModManager.readLogTail(logFile, 32 * 1024);
                         if (content.isEmpty()) {
-                            content = "暂无日志内容。\n文件路径：" + (logFile != null ? logFile.getAbsolutePath() : "未生成");
+                            content = "No log content yet.\nPath: " + (logFile != null ? logFile.getAbsolutePath() : "Not created");
                         }
                         final String finalContent = content;
                         final File finalFile = logFile;
@@ -1072,19 +1072,19 @@ public class ModsManagerFragment extends Fragment implements LauncherThemeManage
         AlertDialog.Builder b = new AlertDialog.Builder(ctx)
                 .setTitle(title)
                 .setView(sv)
-                .setPositiveButton("复制", (d, w) -> {
+                .setPositiveButton("Copy", (d, w) -> {
                     ClipboardManager cm = (ClipboardManager) ctx.getSystemService(Context.CLIPBOARD_SERVICE);
                     if (cm != null) {
                         cm.setPrimaryClip(ClipData.newPlainText("mod_log", content));
-                        Toast.makeText(ctx, "已复制日志", Toast.LENGTH_SHORT).show();
+                        Toast.makeText(ctx, "Log copied", Toast.LENGTH_SHORT).show();
                     }
                 })
-                .setNegativeButton("关闭", null);
+                .setNegativeButton("Close", null);
         if (file != null && file.isFile()) {
-            b.setNeutralButton("清空", (d, w) -> ioExecutor.execute(() -> {
+            b.setNeutralButton("Clear", (d, w) -> ioExecutor.execute(() -> {
                 file.delete();
                 if (!isAdded()) return;
-                requireActivity().runOnUiThread(() -> Toast.makeText(ctx, "已清空日志文件", Toast.LENGTH_SHORT).show());
+                requireActivity().runOnUiThread(() -> Toast.makeText(ctx, "Log file cleared", Toast.LENGTH_SHORT).show());
             }));
         }
         b.show();
@@ -1094,7 +1094,7 @@ public class ModsManagerFragment extends Fragment implements LauncherThemeManage
         try {
             startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
         } catch (Exception e) {
-            Toast.makeText(requireContext(), "无法打开链接: " + url, Toast.LENGTH_SHORT).show();
+            Toast.makeText(requireContext(), "Unable to open URL: " + url, Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -1246,9 +1246,9 @@ public class ModsManagerFragment extends Fragment implements LauncherThemeManage
     private void confirmDelete(RowItem item) {
         Context ctx = requireContext();
         new AlertDialog.Builder(ctx)
-                .setTitle("确认删除")
-                .setMessage("确定要永久删除「" + item.title + "」吗？此操作无法撤销。")
-                .setPositiveButton("删除", (d, w) -> {
+                .setTitle("Confirm Delete")
+                .setMessage("Permanently delete \"" + item.title + "\"? This cannot be undone.")
+                .setPositiveButton("Delete", (d, w) -> {
                     Context appCtx = ctx.getApplicationContext();
                     ioExecutor.execute(() -> {
                         if (item.payload instanceof ModManager.ModLoaderEntry) {
@@ -1264,12 +1264,12 @@ public class ModsManagerFragment extends Fragment implements LauncherThemeManage
                         }
                         if (!isAdded()) return;
                         requireActivity().runOnUiThread(() -> {
-                            Toast.makeText(ctx, "已删除 " + item.title, Toast.LENGTH_SHORT).show();
+                            Toast.makeText(ctx, "Deleted " + item.title, Toast.LENGTH_SHORT).show();
                             reloadCurrentTab();
                         });
                     });
                 })
-                .setNegativeButton("取消", null)
+                .setNegativeButton("Cancel", null)
                 .show();
     }
 }

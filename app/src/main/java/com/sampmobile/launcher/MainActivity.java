@@ -39,6 +39,8 @@ import androidx.recyclerview.widget.SimpleItemAnimator;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
 import com.joom.paranoid.Obfuscate;
+import com.sampmobile.launcher.game.GameDataDownloadService;
+import com.sampmobile.launcher.game.GameDataManager;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -138,15 +140,15 @@ public class MainActivity extends AppCompatActivity implements LauncherThemeMana
         if (isFinishing() || isDestroyed()) {
             return false;
         }
-        StringBuilder msg = new StringBuilder("未检测到完整游戏数据包（缺少 ");
-        msg.append(String.join("、", missing));
-        msg.append("）。\n\n请先使用 tools/build_gamedata.py 生成 gamedata.zip 传到手机任意位置，然后点击下方一键导入。");
+        StringBuilder msg = new StringBuilder("Incomplete game data package (missing: ");
+        msg.append(String.join(", ", missing));
+        msg.append(").\n\nPlease import a valid gamedata.zip or restart the launcher to download game data.");
         new AlertDialog.Builder(this)
-                .setTitle("缺少游戏数据包")
+                .setTitle("Missing Game Data")
                 .setMessage(msg.toString())
-                .setPositiveButton("一键导入 .zip", (d, w) ->
+                .setPositiveButton("Import .zip", (d, w) ->
                         gameDataZipPicker.launch(new String[]{"application/zip", "application/octet-stream", "*/*"}))
-                .setNegativeButton("取消", null)
+                .setNegativeButton("Cancel", null)
                 .show();
         return false;
     }
@@ -199,6 +201,8 @@ public class MainActivity extends AppCompatActivity implements LauncherThemeMana
         onThemeColorChanged(LauncherThemeManager.getAccentColor(this));
 
         scheduleSettingsPrewarm();
+        GameDataDownloadService.autoResume(this);
+        GameDataManager.checkAndPrepare(this, () -> {});
     }
 
     /**

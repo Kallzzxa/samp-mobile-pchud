@@ -104,7 +104,7 @@ public class UpdateActivity extends AppCompatActivity {
                 case 2:
                     Log.i("UpdateActivity", "UpdateService.FINISH_UPDATE_GAME");
                     resetProgress(true, 100, 100);
-                    ((MaterialTextView) findViewById(R.id.update_state)).setText("更新中…");
+                    ((MaterialTextView) findViewById(R.id.update_state)).setText("Updating...");
                     if (msg.getData().getBoolean(NotificationCompat.CATEGORY_STATUS, false)) {
                         startActivity(new Intent(UpdateActivity.this, SplashActivity.class));
                         finish();
@@ -139,7 +139,7 @@ public class UpdateActivity extends AppCompatActivity {
                                 break;
                             case CheckUpdate:
                             case DownloadGame:
-                                ((MaterialTextView) findViewById(R.id.update_state)).setText("正在更新游戏…");
+                                ((MaterialTextView) findViewById(R.id.update_state)).setText("Updating game...");
                                 if (msg.getData().getBoolean("withProgress", false)) {
                                     long total = msg.getData().getLong("total", 0);
                                     long current = msg.getData().getLong("current", 0);
@@ -153,7 +153,7 @@ public class UpdateActivity extends AppCompatActivity {
                                 }
                                 break;
                             case DownloadGameFiles:
-                                ((MaterialTextView) findViewById(R.id.update_state)).setText("正在更新游戏文件…");
+                                ((MaterialTextView) findViewById(R.id.update_state)).setText("Updating game files...");
                                 if (msg.getData().getBoolean("withProgress", false)) {
                                     long total = msg.getData().getLong("total", 0);
                                     long current = msg.getData().getLong("current", 0);
@@ -179,9 +179,9 @@ public class UpdateActivity extends AppCompatActivity {
                     Log.e("UpdateActivity", "UpdateActivity -> UpdateService.UPDATE_STATUS_ERROR");
                     try {
                         new AlertDialog.Builder(UpdateActivity.this)
-                                .setTitle("更新：")
-                                .setMessage("下载更新失败！")
-                                .setPositiveButton("确定", (dialog, which) -> {
+                                .setTitle("Update:")
+                                .setMessage("Failed to download update!")
+                                .setPositiveButton("OK", (dialog, which) -> {
                                     startActivity(new Intent(UpdateActivity.this, SplashActivity.class));
                                     finish();
                                 }).setCancelable(false).show();
@@ -212,7 +212,7 @@ public class UpdateActivity extends AppCompatActivity {
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
         resetProgress(false, 0, 0);
-        ((MaterialTextView) findViewById(R.id.update_state)).setText("准备中…");
+        ((MaterialTextView) findViewById(R.id.update_state)).setText("Preparing...");
 
         Intent intent = getIntent();
         String modeName = intent != null ? intent.getStringExtra("mode") : null;
@@ -255,7 +255,7 @@ public class UpdateActivity extends AppCompatActivity {
 
     public void quitApp() {
         if ((System.currentTimeMillis() - quit_time) > 2000) {
-            Toast.makeText(this, "再按一次退出", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "Press back again to exit", Toast.LENGTH_LONG).show();
             quit_time = System.currentTimeMillis();
         } else {
             finish();

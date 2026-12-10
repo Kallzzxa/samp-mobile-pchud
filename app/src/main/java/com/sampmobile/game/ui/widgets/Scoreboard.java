@@ -67,14 +67,14 @@ public class Scoreboard {
 
     public void clearStats() {
         scoreboard_server.setText("SAMP");
-        scoreboard_players.setText("玩家: 1000");
+        scoreboard_players.setText("Players: 1000");
         playerData.clear();
         scoreboardAdapter.notifyDataSetChanged();
     }
 
     public void setStats(String server, int players) {
         scoreboard_server.setText(server);
-        scoreboard_players.setText("玩家: " + players);
+        scoreboard_players.setText("Players: " + players);
     }
 
     public void addPlayer(int id, String name, int score, int ping, String color) {
