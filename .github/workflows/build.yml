@@ -1,0 +1,57 @@
+name: Build SAMP Mobile
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android NDK and CMake
+        run: |
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
+          sdkmanager "platforms;android-35" "build-tools;35.0.0" "ndk;25.1.8937393" "cmake;3.22.1"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Make gradlew executable
+        run: chmod +x gradlew
+
+      - name: Build Debug APK & Native Libraries
+        run: ./gradlew assembleDebug -PskipGtasaCheck=true --no-daemon
+
+      - name: Collect stripped native .so outputs
+        run: |
+          mkdir -p dist-so
+          cp -r app/build/intermediates/stripped_native_libs/debug/stripDebugDebugSymbols/out/lib/* dist-so/ || \
+          cp -r app/build/intermediates/merged_native_libs/debug/mergeDebugNativeLibs/out/lib/* dist-so/
+
+      - name: Upload Debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: samp-debug-apk
+          path: app/build/outputs/apk/debug/samp.apk
+
+      - name: Upload Native Libraries (.so)
+        uses: actions/upload-artifact@v4
+        with:
+          name: libsamp-native-so
+          path: dist-so/
