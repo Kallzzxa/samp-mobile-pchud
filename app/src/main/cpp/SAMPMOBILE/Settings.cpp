@@ -2,7 +2,7 @@
 #include "Client.h"
 #include "Game/Game.h"
 #include "Enums/WidgetIDs.h"
-#include <bass.h>
+#include <Bass.h>
 #include <opus.h>
 #include "Voice/PluginConfig.h"
 #include "Voice/Playback.h"
