@@ -580,7 +580,7 @@ public final class GameDataManager {
                 } else {
                     android.view.View d = w.getDecorView();
                     if (on) d.setSystemUiVisibility(android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
-                    else d.setSystemUiVisibility(android.view.View.View.SYSTEM_UI_FLAG_VISIBLE);
+                    else d.setSystemUiVisibility(android.view.View.SYSTEM_UI_FLAG_VISIBLE);
                 }
             } catch (Exception ignored) {}
         });
