@@ -11,6 +11,7 @@ public:
 	static void SetColor(RGBA* dwColor);
 	static void SetJustify(uint8_t just);
 	static void SetOrientation(uint8_t orientation);
+	static void SetRightJustifyWrap(float wrap);
 	static void SetWrapX(float wrap);
 	static void SetCentreSize(float size);
 	static void SetBackground(uint8_t bBackground, uint8_t bOnlyText);

@@ -96,6 +96,11 @@ void CFont::SetOrientation(uint8_t orientation)
 	Memory::callFunction("_ZN5CFont14SetOrientationEh", orientation);
 }
 
+void CFont::SetRightJustifyWrap(float wrap)
+{
+	Memory::callFunction("_ZN5CFont19SetRightJustifyWrapEf", wrap);
+}
+
 void CFont::SetWrapX(float wrap)
 {
 	Memory::callFunction("_ZN5CFont8SetWrapxEf", wrap);

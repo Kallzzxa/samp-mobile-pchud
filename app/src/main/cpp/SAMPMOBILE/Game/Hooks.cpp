@@ -24,6 +24,7 @@
 #include "ThreadOptimizer.h"
 #include "../Java/Java.h"
 #include "Pickups.h"
+#include "PcHud.h"
 
 extern UI *pUI;
 extern Game *pGame;
@@ -2168,4 +2169,5 @@ void Hooks::install()
 	installPadHooks();
 	installWidgetFixHooks();
 	installCrosshairFixHooks();
+	PcHud::installHooks();
 }
