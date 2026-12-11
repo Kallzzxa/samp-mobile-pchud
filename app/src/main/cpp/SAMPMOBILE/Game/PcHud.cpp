@@ -25,31 +25,31 @@ constexpr float kDefaultHudHeight = 448.0f;
 constexpr float kHudRightMargin = 24.0f;
 constexpr float kHudTopMargin = 16.0f;
 
-constexpr float kWeaponIconWidth = 60.0f;
-constexpr float kWeaponIconHeight = 56.0f;
-constexpr float kBarGap = 5.0f;
-constexpr float kBarWidth = 100.0f;
-constexpr float kBarHeight = 10.5f;
-constexpr float kBarSpacing = 4.0f;
+constexpr float kWeaponIconWidth = 54.0f;
+constexpr float kWeaponIconHeight = 54.0f;
+constexpr float kBarGap = -1.0f;
+constexpr float kBarWidth = 60.0f;
+constexpr float kBarHeight = 9.0f;
+constexpr float kBarSpacing = 3.5f;
 constexpr float kTotalHudWidth = kWeaponIconWidth + kBarGap + kBarWidth;
 
-constexpr float kClockScaleX = 0.88f;
-constexpr float kClockScaleY = 1.35f;
+constexpr float kClockScaleX = 0.72f;
+constexpr float kClockScaleY = 1.18f;
 
-// Calibrated against libGTASA.so Mobile CFont so $00000000 spans the full HUD width
-// directly underneath both the Weapon Box and Health Bar.
-constexpr float kMoneyScaleX = 1.14f;
-constexpr float kMoneyScaleY = 1.75f;
-constexpr float kMoneyTopGap = -1.0f;
+// Calibrated against libGTASA.so Mobile CFont so $00000000 aligns cleanly
+// from the visible left edge of the Weapon Box to the right edge of the Health Bar.
+constexpr float kMoneyScaleX = 0.85f;
+constexpr float kMoneyScaleY = 1.48f;
+constexpr float kMoneyTopGap = -3.5f;
 
-constexpr float kAmmoScaleX = 0.62f;
-constexpr float kAmmoScaleY = 1.05f;
-constexpr float kAmmoBottomOffset = 14.0f;
+constexpr float kAmmoScaleX = 0.56f;
+constexpr float kAmmoScaleY = 0.96f;
+constexpr float kAmmoBottomOffset = 13.0f;
 
-constexpr float kWantedTopGap = 24.0f;
-constexpr float kWantedStarSpacing = 18.5f;
-constexpr float kWantedScaleX = 0.90f;
-constexpr float kWantedScaleY = 1.55f;
+constexpr float kWantedTopGap = 21.0f;
+constexpr float kWantedStarSpacing = 17.0f;
+constexpr float kWantedScaleX = 0.80f;
+constexpr float kWantedScaleY = 1.38f;
 
 constexpr int kNumWantedStars = 6;
 constexpr uint32_t kWantedFlashTimeMs = 2000;
@@ -75,9 +75,12 @@ constexpr int32_t kWeaponSlotMelee = 1;
 
 constexpr uint32_t kStatModifierBreathUnderwater = 9;
 
+constexpr uintptr_t kWidgetScreenRectOffset = VER_x32 ? 0x20 : 0x2C;
 constexpr uintptr_t kWidgetColorAlphaOffset = VER_x32 ? 76 : 88;
 constexpr uintptr_t kWidgetEnabledOffset = VER_x32 ? 77 : 89;
-constexpr uintptr_t kWidgetPlayerInfoWeaponRectOffset = VER_x32 ? 152 : 176;
+constexpr uintptr_t kWidgetSwipePtrOffset = VER_x32 ? 0x88 : 0x98;
+constexpr uintptr_t kSwipeWidgetHitRectOffset = VER_x32 ? 0x0C : 0x18;
+constexpr uintptr_t kWidgetPlayerInfoWeaponRectOffset = VER_x32 ? 0x98 : 0xAC;
 
 struct HudScreenMetrics {
 	float screenW;
@@ -442,8 +445,8 @@ void drawPcPlayerInfo(uintptr_t widgetPtr)
 	const float barH = m.s(kBarHeight);
 	const float stepY = barH + m.s(kBarSpacing);
 
-	// Bottom of Health Bar aligns near bottom of Weapon Box, just like PC HUD.
-	const float healthY = weaponBottom - barH - m.s(4.0f);
+	// Bottom of Health Bar sits cleanly alongside the lower portion of Weapon Box, just like PC HUD.
+	const float healthY = weaponBottom - barH - m.s(6.0f);
 	float nextBarY = healthY - stepY;
 
 	// Breath bar (directly above health bar while swimming / drowning)
@@ -541,10 +544,32 @@ DECL_HOOK(void, CWidgetPlayerInfo_Update, uintptr_t _this)
 		return;
 	}
 
-	// Keep m_RectWeapon aligned with the PC weapon/fist icon so touch tap/swipe
-	// weapon switching continues to work at the PC icon's position.
-	const sa::CRect pcWeaponRect = computeWeaponRect(getScreenMetrics());
-	*reinterpret_cast<sa::CRect*>(_this + kWidgetPlayerInfoWeaponRectOffset) = pcWeaponRect;
+	// Synchronize m_RectScreen, m_RectWeapon (0xAC arm64 / 0x98 arm32), and m_pSwipeWidget
+	// with our PC weapon/fist box using GTA:SA Mobile CRect memory order {left, bottom, right, top}
+	// so both tap-to-switch and left/right swipe weapon cycling hit our icon accurately.
+	const HudScreenMetrics m = getScreenMetrics();
+	const float weaponLeft = m.hudLeft();
+	const float weaponTop = m.s(kHudTopMargin);
+	const float weaponRight = weaponLeft + m.s(kWeaponIconWidth);
+	const float weaponBottom = weaponTop + m.s(kWeaponIconHeight);
+
+	auto writeRect = [](uintptr_t addr, float left, float bottom, float right, float top) {
+		float* f = reinterpret_cast<float*>(addr);
+		f[0] = left;
+		f[1] = bottom;
+		f[2] = right;
+		f[3] = top;
+	};
+
+	writeRect(_this + kWidgetScreenRectOffset, weaponLeft, weaponBottom + m.s(22.0f), m.hudRight(), weaponTop);
+	writeRect(_this + kWidgetPlayerInfoWeaponRectOffset, weaponLeft, weaponBottom, weaponRight, weaponTop);
+
+	if (uintptr_t swipeWidget = *reinterpret_cast<uintptr_t*>(_this + kWidgetSwipePtrOffset)) {
+		const float cx = (weaponLeft + weaponRight) * 0.5f;
+		const float cy = (weaponTop + weaponBottom) * 0.5f;
+		const float half = std::fabs(weaponRight - weaponLeft) * 0.52f;
+		writeRect(swipeWidget + kSwipeWidgetHitRectOffset, cx - half, cy + half, cx + half, cy - half);
+	}
 }
 
 DECL_HOOK(void, CWidgetPlayerInfo_Draw, uintptr_t _this)
