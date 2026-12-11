@@ -40,11 +40,11 @@ constexpr float kClockScaleY = 1.35f;
 // directly underneath both the Weapon Box and Health Bar.
 constexpr float kMoneyScaleX = 1.14f;
 constexpr float kMoneyScaleY = 1.75f;
-constexpr float kMoneyTopGap = 1.0f;
+constexpr float kMoneyTopGap = -1.0f;
 
 constexpr float kAmmoScaleX = 0.62f;
 constexpr float kAmmoScaleY = 1.05f;
-constexpr float kAmmoYFraction = 0.72f;
+constexpr float kAmmoBottomOffset = 14.0f;
 
 constexpr float kWantedTopGap = 24.0f;
 constexpr float kWantedStarSpacing = 18.5f;
@@ -228,7 +228,7 @@ void drawWeaponIcon(sa::CPed* pPed, const sa::CRect& rectWeapon, uint8_t alpha)
 	}
 }
 
-void drawWeaponAmmo(sa::CPed* pPed, const HudScreenMetrics& m, const sa::CRect& rectWeapon, uint8_t alpha)
+void drawWeaponAmmo(sa::CPed* pPed, const HudScreenMetrics& m, const sa::CRect& rectWeapon, float weaponTop, float weaponBottom, uint8_t alpha)
 {
 	const uint8_t slot = pPed->m_nActiveWeaponSlot;
 	if (slot >= 13) return;
@@ -305,7 +305,7 @@ void drawWeaponAmmo(sa::CPed* pPed, const HudScreenMetrics& m, const sa::CRect& 
 	CFont::SetColor(&textColor);
 
 	const float textX = rectWeapon.left + (rectWeapon.right - rectWeapon.left) * 0.5f;
-	const float textY = rectWeapon.top + (rectWeapon.bottom - rectWeapon.top) * kAmmoYFraction;
+	const float textY = std::max(weaponTop, weaponBottom - m.s(kAmmoBottomOffset));
 	CFont::PrintString(textX, textY, ammoBuf);
 	CFont::SetEdge(0);
 }
@@ -396,6 +396,8 @@ void drawPcPlayerInfo(uintptr_t widgetPtr)
 	const uint8_t widgetAlpha = static_cast<uint8_t>(std::min<int>(255, (static_cast<int>(rawAlpha) * 255) / 190));
 
 	const HudScreenMetrics m = getScreenMetrics();
+	const float weaponTop = m.s(kHudTopMargin);
+	const float weaponBottom = weaponTop + m.s(kWeaponIconHeight);
 	const sa::CRect rectWeapon = computeWeaponRect(m);
 
 	const float maxHealth = std::max(pPed->m_fMaxHealth > 1.0f ? pPed->m_fMaxHealth : 100.0f, pPed->m_fHealth);
@@ -431,7 +433,7 @@ void drawPcPlayerInfo(uintptr_t widgetPtr)
 		CFont::SetEdge(2);
 		CFont::SetDropColor(&dropColor);
 		CFont::SetColor(&clockColor);
-		CFont::PrintString(m.hudRight(), rectWeapon.top, clockBuf);
+		CFont::PrintString(m.hudRight(), weaponTop, clockBuf);
 		CFont::SetEdge(0);
 	}
 
@@ -441,7 +443,7 @@ void drawPcPlayerInfo(uintptr_t widgetPtr)
 	const float stepY = barH + m.s(kBarSpacing);
 
 	// Bottom of Health Bar aligns near bottom of Weapon Box, just like PC HUD.
-	const float healthY = rectWeapon.bottom - barH - m.s(2.0f);
+	const float healthY = weaponBottom - barH - m.s(4.0f);
 	float nextBarY = healthY - stepY;
 
 	// Breath bar (directly above health bar while swimming / drowning)
@@ -493,7 +495,7 @@ void drawPcPlayerInfo(uintptr_t widgetPtr)
 	}
 
 	// Money ($00000000 zero-padded, spanning full HUD width below Weapon Box + Health Bar)
-	const float moneyY = rectWeapon.bottom + m.s(kMoneyTopGap);
+	const float moneyY = weaponBottom + m.s(kMoneyTopGap);
 	{
 		const int32_t score = playerInfo.DisplayScore;
 		char moneyBuf[32]{};
@@ -525,7 +527,7 @@ void drawPcPlayerInfo(uintptr_t widgetPtr)
 
 	// Weapon / Fist icon & Ammo
 	drawWeaponIcon(pPed, rectWeapon, widgetAlpha);
-	drawWeaponAmmo(pPed, m, rectWeapon, widgetAlpha);
+	drawWeaponAmmo(pPed, m, rectWeapon, weaponTop, weaponBottom, widgetAlpha);
 
 	// Wanted stars
 	drawWantedStars(playerInfo, m, moneyY, widgetAlpha);
