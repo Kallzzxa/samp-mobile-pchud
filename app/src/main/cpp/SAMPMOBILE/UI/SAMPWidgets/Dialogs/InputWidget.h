@@ -6,6 +6,7 @@ public:
 	virtual void performLayout() override;
 
 	void setMessage(const std::string& message);
+	void setPasswordMode(bool password);
 	const std::string& inputString() const;
 
 private:

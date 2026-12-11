@@ -1,5 +1,6 @@
 #include "../../UI.h"
 
+#include <algorithm>
 #include <sstream>
 
 /* ListWidget */
@@ -7,12 +8,13 @@
 ListWidget::ListWidget()
 		: ListBox()
 {
-	m_itemSize = {0.0f, UISettings::dialogListItemHeight()};
+	const float rowH = std::max(UISettings::dialogListItemHeight(), UISettings::fontSize() * 0.43f * 1.75f);
+	m_itemSize = {0.0f, rowH};
 }
 
 void ListWidget::performLayout()
 {
-	m_itemSize.x = ImMax(m_itemSize.x, this->minSize().x);
+	m_itemSize.x = std::max(m_itemSize.x, this->minSize().x);
 	this->setItemSize(m_itemSize);
 	ListBox::performLayout();
 }
@@ -20,8 +22,8 @@ void ListWidget::performLayout()
 void ListWidget::assemble(const std::string& data)
 {
 	std::vector<std::vector<Label*>> vRows;
+	const float fontSize = UISettings::fontSize() * 0.43f;
 
-	/* ������ ������ */
 	std::stringstream ss_data(data);
 	std::string s_row;
 	while (std::getline(ss_data, s_row, '\n')) {
@@ -29,11 +31,11 @@ void ListWidget::assemble(const std::string& data)
 
 		std::vector<Label*> vRowItems;
 
-		/* ������ �������� ����� */
 		std::stringstream ss_row(s_row);
 		std::string s_item;
 		while (std::getline(ss_row, s_item, '\t')) {
-			Label* label = new Label(s_item, ImColor(1.0f, 1.0f, 1.0f), false, UISettings::fontSize() / 2);
+			Label* label = new Label(s_item, ImColor(228, 232, 238, 255), false, fontSize);
+			label->setShadow(true);
 			label->performLayout();
 			vRowItems.push_back(label);
 		}
@@ -41,11 +43,10 @@ void ListWidget::assemble(const std::string& data)
 		vRows.push_back(vRowItems);
 	}
 
-	/* ������������ ����������� ������ ��� ������� ������� */
 	std::vector<float> vColumnsWidth;
-	for (int r_idx = 0; r_idx < vRows.size(); r_idx++) {
-		for (int c_idx = 0; c_idx < vRows[r_idx].size(); c_idx++) {
-			if (vColumnsWidth.size() < (c_idx + 1)) {
+	for (int r_idx = 0; r_idx < (int)vRows.size(); r_idx++) {
+		for (int c_idx = 0; c_idx < (int)vRows[r_idx].size(); c_idx++) {
+			if ((int)vColumnsWidth.size() < (c_idx + 1)) {
 				vColumnsWidth.push_back(0.0f);
 			}
 
@@ -53,18 +54,24 @@ void ListWidget::assemble(const std::string& data)
 		}
 	}
 
+	const float colGap = std::max(16.0f, fontSize * 2.2f);
+	const float sidePad = std::max(8.0f, fontSize * 0.85f);
 	float max_width = 0.0f;
-	for (int r_idx = 0; r_idx < vRows.size(); r_idx++) {
+	for (int r_idx = 0; r_idx < (int)vRows.size(); r_idx++) {
 		ItemWidget* item = new ItemWidget();
 		this->addItem(item);
 
-		float pos_x = UISettings::padding();
-		for (int c_idx = 0; c_idx < vRows[r_idx].size(); c_idx++) {
+		float pos_x = sidePad;
+		for (int c_idx = 0; c_idx < (int)vRows[r_idx].size(); c_idx++) {
 			Label* l = vRows[r_idx][c_idx];
 			item->add(l, pos_x);
-			pos_x += vColumnsWidth[c_idx] + UISettings::padding() * 5;
+			pos_x += vColumnsWidth[c_idx] + colGap;
 			max_width = std::max(max_width, pos_x);
 		}
+	}
+
+	if (this->itemsCount() > 0) {
+		this->setActiveItemIndex(0);
 	}
 
 	m_itemSize.x = max_width;
@@ -89,7 +96,9 @@ void ListWidget::ItemWidget::performLayout()
 
 void ListWidget::ItemWidget::draw(ImGuiRenderer* renderer)
 {
-	if (this->selected()) renderer->drawRect(absolutePosition(), absolutePosition() + size(), UISettings::buttonFocusedColor()/*ImColor(0.7f, 0.1f, 0.1f)*/, true);
+	if (this->selected()) {
+		renderer->drawRect(absolutePosition(), absolutePosition() + size(), ImColor(0xB9, 0x22, 0x28, 225), true);
+	}
 	ListBoxItem::draw(renderer);
 }
 

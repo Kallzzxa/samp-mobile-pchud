@@ -1,5 +1,7 @@
 #pragma once
 
+#include <functional>
+
 #include "MsgBoxWidget.h"
 #include "InputWidget.h"
 #include "ListWidget.h"
@@ -21,7 +23,9 @@ public:
 	virtual void performLayout() override;
 
 	void setActive(DialogStyle style, const std::string& data);
+	void setSubmitCallback(const std::function<void()>& callback);
 
+	DialogStyle activeStyle() const { return m_activeWidgetStyle; }
 	const std::string& inputString() const;
 	int listItem() const;
 
@@ -31,4 +35,5 @@ private:
 private:
 	Widget* m_activeWidget;
 	DialogStyle m_activeWidgetStyle;
+	std::function<void()> m_submitCallback;
 };

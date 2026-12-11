@@ -1,4 +1,7 @@
 #include "../UI.h"
+#include <cmath>
+
+extern uint32_t GetTickCount();
 
 /* ListBox */
 
@@ -6,6 +9,16 @@ ListBox::ListBox()
 {
 	m_panel = new Panel();
 	this->addChild(m_panel);
+	this->setScrollableX(false);
+}
+
+void ListBox::draw(ImGuiRenderer* renderer)
+{
+	const ImVec2 absPos = absolutePosition();
+	const ImVec2 absEnd = absPos + size();
+	renderer->drawRect(absPos, absEnd, ImColor(8, 8, 8, 180), true);
+	renderer->drawRect(absPos, absEnd, ImColor(80, 80, 80, 140), false, 1.0f);
+	ScrollPanel::draw(renderer);
 }
 
 void ListBox::setItemSize(const ImVec2& size)
@@ -89,15 +102,43 @@ ListBoxItem::ListBoxItem(bool selectable)
 {
 	m_index = -1;
 	m_selectable = selectable;
+	m_dragDistance = 0.0f;
+	m_lastTapMs = 0;
+}
+
+void ListBoxItem::touchPushEvent()
+{
+	m_dragDistance = 0.0f;
+}
+
+void ListBoxItem::touchMoveEvent(const ImVec2& delta)
+{
+	m_dragDistance += std::fabs(delta.x) + std::fabs(delta.y);
+}
+
+void ListBoxItem::touchPopEvent()
+{
+	if (!m_selectable) return;
+	if (m_dragDistance >= UISettings::dialogListItemHeight() * 0.45f) return;
+
+	auto* panel = dynamic_cast<ListBox::Panel*>(parent());
+	if (!panel) return;
+
+	const uint32_t nowMs = GetTickCount();
+	const bool wasSelected = (panel->activeItemIndex() == m_index);
+	panel->setActiveItemIndex(m_index);
+
+	if (wasSelected && m_lastTapMs != 0 && (nowMs - m_lastTapMs) <= 380u) {
+		m_lastTapMs = 0;
+		panel->submit();
+		return;
+	}
+	m_lastTapMs = nowMs;
 }
 
 void ListBoxItem::activateEvent(bool active)
 {
-	if (!m_selectable) return;
-
-	if (active) {
-		dynamic_cast<ListBox::Panel*>(parent())->setActiveItemIndex(m_index);
-	}
+	(void)active;
 }
 
 bool ListBoxItem::selected()

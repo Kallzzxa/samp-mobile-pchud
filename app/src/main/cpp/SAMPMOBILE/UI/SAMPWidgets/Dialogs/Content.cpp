@@ -18,6 +18,11 @@ void Content::performLayout()
 	this->setSize(m_activeWidget->size());
 }
 
+void Content::setSubmitCallback(const std::function<void()>& callback)
+{
+	m_submitCallback = callback;
+}
+
 void Content::setActive(DialogStyle style, const std::string& data)
 {
 	removeActiveWidget();
@@ -34,6 +39,7 @@ void Content::setActive(DialogStyle style, const std::string& data)
 		case DialogStyle::INPUT: {
 			InputWidget* input = new InputWidget();
 			this->addChild(input);
+			input->setPasswordMode(style == DialogStyle::PASSWORD);
 			input->setMessage(data);
 			m_activeWidget = input;
 			break;
@@ -44,6 +50,7 @@ void Content::setActive(DialogStyle style, const std::string& data)
 			ListWidget* list = new ListWidget();
 			this->addChild(list);
 			list->assemble(data);
+			list->setSubmitCallback(m_submitCallback);
 			m_activeWidget = list;
 			break;
 		}
@@ -52,13 +59,19 @@ void Content::setActive(DialogStyle style, const std::string& data)
 			TabListWidget* tablist = new TabListWidget();
 			this->addChild(tablist);
 			tablist->assemble(data);
+			tablist->setSubmitCallback(m_submitCallback);
 			m_activeWidget = tablist;
 			break;
 		}
+
+		default:
+			break;
 	}
 
 	m_activeWidgetStyle = style;
-	m_activeWidget->setVisible(true);
+	if (m_activeWidget != nullptr) {
+		m_activeWidget->setVisible(true);
+	}
 }
 
 void Content::removeActiveWidget()

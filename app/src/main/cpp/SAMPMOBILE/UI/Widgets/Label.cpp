@@ -8,6 +8,7 @@ Label::Label(const std::string& text, const ImColor& color, bool outlined, float
 	m_text = text;
 	m_color = color;
 	m_outlined = outlined;
+	m_shadow = false;
 	m_fontSize = font_size;
 }
 void Label::setText(const std::string& text)
@@ -24,7 +25,7 @@ void Label::performLayout()
 
 void Label::draw(ImGuiRenderer* renderer)
 {
-	renderer->drawText(absolutePosition(), m_color, m_text, m_outlined, m_fontSize);
+	renderer->drawText(absolutePosition(), m_color, m_text, m_outlined, m_fontSize, nullptr, m_shadow);
 	Widget::draw(renderer);
 }
 
@@ -112,6 +113,7 @@ LabelImage::LabelImage(const std::string& text, const ImColor& color, bool outli
 	m_text = text;
 	m_color = color;
 	m_outlined = outlined;
+	m_shadow = false;
 	m_fontSize = font_size;
 }
 void LabelImage::setText(const std::string& text)

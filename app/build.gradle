@@ -18,6 +18,9 @@ def releaseStorePath = localProps.getProperty("SAMP_STORE_FILE") ?: System.geten
 def releaseStoreFile = releaseStorePath ? file(releaseStorePath) : null
 def hasReleaseSigning = releaseStoreFile != null && releaseStoreFile.exists()
 
+def resolvedVersionCode = (System.getenv("SAMP_VERSION_CODE") ?: "10001").toInteger()
+def resolvedVersionName = System.getenv("SAMP_VERSION_NAME") ?: "1.0.0.1"
+
 android {
     namespace "com.sampmobile.launcher"
     compileSdk 35
@@ -26,8 +29,8 @@ android {
         applicationId "com.sampmobile.launcher"
         minSdk 24
         targetSdk 35
-        versionCode 10001
-        versionName "1.0.0.1"
+        versionCode resolvedVersionCode
+        versionName resolvedVersionName
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
 
@@ -64,7 +67,11 @@ android {
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
         debug {
-            // Uses the standard Android debug keystore by default for zero-config fresh-machine builds.
+            // Use the persistent CI keystore when configured so subsequent APK releases
+            // keep the same signature and install cleanly as in-place updates.
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.release
+            }
         }
     }
 

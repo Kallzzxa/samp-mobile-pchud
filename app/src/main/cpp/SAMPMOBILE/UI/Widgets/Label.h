@@ -10,6 +10,9 @@ public:
 	void setColor(const ImColor& color) { m_color = color; }
 	const ImColor& color() const { return m_color; }
 
+	void setShadow(bool shadow) { m_shadow = shadow; }
+	void setFontSize(float font_size) { m_fontSize = font_size; performLayout(); }
+
 	virtual void performLayout() override;
 
 	virtual void draw(ImGuiRenderer* renderer) override;
@@ -22,6 +25,7 @@ private:
 	std::string m_text;
 	ImColor m_color;
 	bool m_outlined;
+	bool m_shadow;
 	float m_fontSize;
 };
 
@@ -35,6 +39,9 @@ public:
 	void setColor(const ImColor& color) { m_color = color; }
 	const ImColor& color() const { return m_color; }
 
+	void setShadow(bool shadow) { m_shadow = shadow; }
+	void setFontSize(float font_size) { m_fontSize = font_size; performLayout(); }
+
 	virtual void performLayout() override;
 
 	virtual void draw(ImGuiRenderer* renderer) override;
@@ -47,5 +54,6 @@ private:
 	std::string m_text;
 	ImColor m_color;
 	bool m_outlined;
+	bool m_shadow;
 	float m_fontSize;
 };

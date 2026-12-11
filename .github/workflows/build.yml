@@ -55,6 +55,28 @@ jobs:
       - name: Make gradlew executable
         run: chmod +x gradlew
 
+      - name: Prepare persistent APK signing keystore and version
+        env:
+          KEYSTORE_B64: ${{ secrets.SAMP_KEYSTORE_BASE64 }}
+          STORE_PASS: ${{ secrets.SAMP_STORE_PASSWORD }}
+          KEY_ALIAS_VAL: ${{ secrets.SAMP_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.SAMP_KEY_PASSWORD }}
+        run: |
+          {
+            echo "SAMP_VERSION_CODE=$((10000 + ${GITHUB_RUN_NUMBER:-1}))"
+            echo "SAMP_VERSION_NAME=1.0.${GITHUB_RUN_NUMBER:-1}"
+          } >> "$GITHUB_ENV"
+          if [ -n "$KEYSTORE_B64" ]; then
+            KEYSTORE_PATH="${RUNNER_TEMP}/samp-signing.jks"
+            printf '%s' "$KEYSTORE_B64" | base64 -d > "$KEYSTORE_PATH"
+            {
+              echo "SAMP_STORE_FILE=$KEYSTORE_PATH"
+              echo "SAMP_STORE_PASSWORD=$STORE_PASS"
+              echo "SAMP_KEY_ALIAS=$KEY_ALIAS_VAL"
+              echo "SAMP_KEY_PASSWORD=$KEY_PASS"
+            } >> "$GITHUB_ENV"
+          fi
+
       - name: Build Debug APK & Native Libraries
         run: ./gradlew assembleDebug --no-daemon
 
@@ -84,6 +106,8 @@ jobs:
           name: SA-MP Mobile PC HUD v1.0.${{ github.run_number }}
           body: |
             - PC-style GTA:SA PlayerInfo HUD injected via `libSAMPMOBILE.so` (replaces mobile PlayerInfo HUD)
+            - PC-style SA-MP 0.3.DL / R1 DXUT dialog UI (smoky black background, rounded input/password dots, crimson highlights & double-tap lists, compact capsule buttons)
+            - Persistent APK signing certificate + auto-incrementing versionCode (`10000 + run_number`) for direct in-place updates
             - Includes GTA:SA v2.10 `libGTASA.so` (arm64-v8a & armeabi-v7a), `libImmEmulatorJ.so`, and base assets
             - In-game / startup data downloader (`GameDataManager` + `GameDataDownloadService`)
             - Full English UI translation

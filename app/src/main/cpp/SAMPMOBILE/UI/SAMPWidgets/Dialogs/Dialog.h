@@ -2,7 +2,7 @@
 
 #include "Content.h"
 
-class DialogButtonPanel : public Layout {
+class DialogButtonPanel : public Widget {
 public:
 	DialogButtonPanel();
 
@@ -35,6 +35,7 @@ public:
 	DialogTitle();
 
 	void setTitle(const std::string& caption);
+	float desiredWidth() const { return m_label ? m_label->width() : 0.0f; }
 
 	virtual void performLayout() override;
 	virtual void draw(ImGuiRenderer* renderer) override;
@@ -49,6 +50,7 @@ public:
 
 	void show(int16_t wDialogID, DialogStyle dialog_style, const std::string& title, const std::string& message, const std::string& button1, const std::string& button2);
 	void hide();
+	void submit(uint8_t response);
 
 	virtual void performLayout() override;
 	virtual void draw(ImGuiRenderer* renderer) override;

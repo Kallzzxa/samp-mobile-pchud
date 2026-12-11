@@ -1,4 +1,5 @@
 #include "../UI.h"
+#include <algorithm>
 
 ScrollPanel::ScrollPanel()
 {
@@ -50,7 +51,31 @@ void ScrollPanel::performLayout()
 
 void ScrollPanel::draw(ImGuiRenderer* renderer)
 {
+	const ImVec2 absPos = absolutePosition();
+	const ImVec2 absEnd = absPos + size();
+
+	renderer->pushClipRect(absPos, absEnd, true);
 	Widget::draw(renderer);
+	renderer->popClipRect();
+
+	if (!children().empty()) {
+		Widget* child = children()[0];
+		if (m_scrollableY && child->height() > height() + 1.0f && height() > 0.0f) {
+			const float trackW = std::max(4.0f, UISettings::outlineSize() * 2.5f);
+			const float trackLeft = absEnd.x - trackW;
+			renderer->drawRect(ImVec2(trackLeft, absPos.y), ImVec2(absEnd.x, absEnd.y), ImColor(12, 12, 12, 180), true);
+
+			const float visibleRatio = std::min(1.0f, height() / child->height());
+			const float thumbH = std::max(trackW * 2.0f, height() * visibleRatio);
+			const float maxScrollY = std::max(1.0f, child->height() - height());
+			const float scrolledRatio = std::clamp(-child->position().y / maxScrollY, 0.0f, 1.0f);
+			const float thumbY = absPos.y + scrolledRatio * (height() - thumbH);
+			renderer->drawRect(
+					ImVec2(trackLeft + 1.0f, thumbY + 1.0f),
+					ImVec2(absEnd.x - 1.0f, thumbY + thumbH - 1.0f),
+					ImColor(175, 175, 175, 200), true, 1.0f, trackW * 0.35f);
+		}
+	}
 }
 
 void ScrollPanel::touchMoveEvent(const ImVec2& delta)

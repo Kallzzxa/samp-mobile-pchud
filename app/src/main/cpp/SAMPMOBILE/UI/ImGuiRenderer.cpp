@@ -13,10 +13,15 @@ void ImGuiRenderer::drawLine(const ImVec2& a, const ImVec2& b, const ImColor& co
 	m_drawList->AddLine(a, b, color, thickness);
 }
 
-void ImGuiRenderer::drawRect(const ImVec2& a, const ImVec2& b, const ImColor& color, bool fill, float thickness)
+void ImGuiRenderer::drawRect(const ImVec2& a, const ImVec2& b, const ImColor& color, bool fill, float thickness, float rounding)
 {
-	fill ? m_drawList->AddRectFilled(a, b, color) :
-	m_drawList->AddRect(a, b, color, 0.0f, 15, thickness);
+	fill ? m_drawList->AddRectFilled(a, b, color, rounding, rounding > 0.0f ? 15 : 0) :
+	m_drawList->AddRect(a, b, color, rounding, rounding > 0.0f ? 15 : 0, thickness);
+}
+
+void ImGuiRenderer::drawCircleFilled(const ImVec2& center, float radius, const ImColor& color, int segments)
+{
+	m_drawList->AddCircleFilled(center, radius, color, segments);
 }
 
 void ImGuiRenderer::drawRectFilledMulticolor(const ImVec2& a, const ImVec2& b, const ImColor& col_upr_left, const ImColor& col_upr_right, const ImColor& col_bot_right, const ImColor& col_bot_left)
@@ -35,7 +40,7 @@ void ImGuiRenderer::drawConvexPolyFilled(ImVec2* points, int num_points, const I
 	m_drawList->AddConvexPolyFilled(points, num_points, color);
 }
 
-void ImGuiRenderer::drawText(const ImVec2& pos, const ImColor& color, const char* begin, const char* end, bool outline, float font_size, ImFont* font)
+void ImGuiRenderer::drawText(const ImVec2& pos, const ImColor& color, const char* begin, const char* end, bool outline, float font_size, ImFont* font, bool shadow)
 {
 	ImFont* pFont = font == nullptr ? this->m_font : font;
 	float sz_font = font_size == 0.0f ? (pFont->FontSize * pFont->Scale) : font_size;
@@ -92,11 +97,16 @@ void ImGuiRenderer::drawText(const ImVec2& pos, const ImColor& color, const char
 		outlined.x += outlineSize;
 		outlined.y += outlineSize;
 	}
+	else if (shadow) {
+		const float shadowOffset = std::max(1.0f, sz_font * 0.06f);
+		m_drawList->AddText(pFont, sz_font, ImVec2(pos.x + shadowOffset, pos.y + shadowOffset),
+				ImColor(0.0f, 0.0f, 0.0f, color.Value.w * 0.85f), begin, end);
+	}
 
 	m_drawList->AddText(pFont, sz_font, pos, color, begin, end);
 }
 
-void ImGuiRenderer::drawText(const ImVec2& pos, const ImColor& color, const std::string& text, bool outlined, float font_size, ImFont* font)
+void ImGuiRenderer::drawText(const ImVec2& pos, const ImColor& color, const std::string& text, bool outlined, float font_size, ImFont* font, bool shadow)
 {
 	if (text.empty()) return;
 
@@ -115,7 +125,7 @@ void ImGuiRenderer::drawText(const ImVec2& pos, const ImColor& color, const std:
 		if (*text_cur == '{' && ((&text_cur[7] < text_end) && text_cur[7] == '}')) {
 			// print accumulated text
 			if (text_cur != text_start) {
-				drawText(pos_cur, color_cur, text_start, text_cur, outlined, sz_font, pFont);
+				drawText(pos_cur, color_cur, text_start, text_cur, outlined, sz_font, pFont, shadow);
 				ImVec2 sz = calculateTextSize(text_start, text_cur, sz_font);
 				pos_cur.x += sz.x;
 			}
@@ -132,7 +142,7 @@ void ImGuiRenderer::drawText(const ImVec2& pos, const ImColor& color, const std:
 		else if (*text_cur == '\n') {
 			// print accumulated text
 			if (text_cur != text_start) {
-				drawText(pos_cur, color_cur, text_start, text_cur, outlined, sz_font, pFont);
+				drawText(pos_cur, color_cur, text_start, text_cur, outlined, sz_font, pFont, shadow);
 			}
 
 			pos_cur.x = pos.x;
@@ -142,7 +152,7 @@ void ImGuiRenderer::drawText(const ImVec2& pos, const ImColor& color, const std:
 		else if (*text_cur == '\t') {
 			// print accumulated text
 			if (text_cur != text_start) {
-				drawText(pos_cur, color_cur, text_start, text_cur, outlined, sz_font, pFont);
+				drawText(pos_cur, color_cur, text_start, text_cur, outlined, sz_font, pFont, shadow);
 				ImVec2 sz = calculateTextSize(text_start, text_cur, sz_font);
 				pos_cur.x += sz.x;
 			}
@@ -155,7 +165,7 @@ void ImGuiRenderer::drawText(const ImVec2& pos, const ImColor& color, const std:
 	}
 
 	if (text_cur != text_start) {
-		drawText(pos_cur, color_cur, text_start, text_cur, outlined, sz_font, pFont);
+		drawText(pos_cur, color_cur, text_start, text_cur, outlined, sz_font, pFont, shadow);
 	}
 }
 

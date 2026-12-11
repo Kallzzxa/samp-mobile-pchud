@@ -8,6 +8,8 @@ public:
 
 	const std::string& caption() const { return m_label->text(); }
 	void setCaption(const std::string& caption) { m_label->setText(caption); }
+	float captionWidth() const { return m_label->width(); }
+	float captionHeight() const { return m_label->height(); }
 
 	std::function<void()> callback() { return m_callback; }
 	void setCallback(const std::function<void()>& callback) { m_callback = callback; }
@@ -23,6 +25,7 @@ public:
 	void setColor(const ImColor& color) { m_color = color; }
 	void setColorFocused(const ImColor& color) { m_colorFocused = color; }
 	void setCaptionColor(const ImColor& color) { m_label->setColor(color); }
+	void setPcDialogStyle(bool enabled);
 
 	virtual void performLayout() override;
 
@@ -40,4 +43,5 @@ private:
 
 	ImColor m_color;
 	ImColor m_colorFocused;
+	bool m_pcDialogStyle;
 };
