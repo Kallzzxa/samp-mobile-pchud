@@ -1718,18 +1718,59 @@ DECL_HOOK(uint32_t, CPad_WeaponJustDown, uintptr_t _this, sa::CPed* pPed, bool b
 	return g_touchCombat.fireJustPressed ? 1u : 0u;
 }
 
+struct TouchWeaponCycleState {
+	uint32_t frameId = 1;
+	uint32_t evaluatedLeftFrame = 0;
+	uint32_t evaluatedRightFrame = 0;
+	bool resultLeftThisFrame = false;
+	bool resultRightThisFrame = false;
+	bool prevRawLeft = false;
+	bool prevRawRight = false;
+	bool gestureConsumed = false;
+	bool hasCycledOnce = false;
+	uint8_t idleUntouchedFrames = 0;
+	uint32_t lastCycleTickMs = 0;
+};
+
+static TouchWeaponCycleState g_weaponCycle{};
+static constexpr uint32_t kWeaponCycleDebounceMs = 200;
+
+static bool FilterTouchWeaponCycle(bool rawNow, bool& prevRaw, uint32_t& evaluatedFrame, bool& frameResult)
+{
+	if (evaluatedFrame == g_weaponCycle.frameId) {
+		return frameResult;
+	}
+	evaluatedFrame = g_weaponCycle.frameId;
+
+	const bool risingEdge = rawNow && !prevRaw;
+	prevRaw = rawNow;
+
+	bool allow = false;
+	if (risingEdge && !g_weaponCycle.gestureConsumed) {
+		const uint32_t nowMs = GetTickCount();
+		if (!g_weaponCycle.hasCycledOnce || (nowMs - g_weaponCycle.lastCycleTickMs) >= kWeaponCycleDebounceMs) {
+			allow = true;
+			g_weaponCycle.hasCycledOnce = true;
+			g_weaponCycle.lastCycleTickMs = nowMs;
+			g_weaponCycle.gestureConsumed = true;
+		}
+	}
+
+	frameResult = allow;
+	return allow;
+}
+
 DECL_HOOK(bool, CPad_CycleWeaponLeftJustDown, uintptr_t _this)
 {
 	if (*pbyteCurrentPlayer) {
 		return false;
 	}
-	else {
-		bool isPressed = CPad_CycleWeaponLeftJustDown(_this);
-		if (isPressed) {
-			spdlog::info("CycleWeaponLeftJustDown isPressed");
-		}
-		return isPressed;
-	}
+	const bool isPressed = CPad_CycleWeaponLeftJustDown(_this);
+	return FilterTouchWeaponCycle(
+		isPressed,
+		g_weaponCycle.prevRawLeft,
+		g_weaponCycle.evaluatedLeftFrame,
+		g_weaponCycle.resultLeftThisFrame);
 }
 
 DECL_HOOK(uint32_t, CPad_CycleWeaponRightJustDown, uintptr_t _this)
@@ -1737,9 +1778,12 @@ DECL_HOOK(uint32_t, CPad_CycleWeaponRightJustDown, uintptr_t _this)
 	if (*pbyteCurrentPlayer) {
 		return 0;
 	}
-	else {
-		return CPad_CycleWeaponRightJustDown(_this);
-	}
+	const bool isPressed = CPad_CycleWeaponRightJustDown(_this) != 0;
+	return FilterTouchWeaponCycle(
+		isPressed,
+		g_weaponCycle.prevRawRight,
+		g_weaponCycle.evaluatedRightFrame,
+		g_weaponCycle.resultRightThisFrame) ? 1u : 0u;
 }
 
 // the engine only polls the targeting buttons (widgets 0x13/0x14) for
@@ -1962,9 +2006,36 @@ static void TickTouchCombatInput()
 	}
 }
 
+static void TickTouchWeaponCycle()
+{
+	const uint32_t prevFrame = g_weaponCycle.frameId++;
+	const bool down = PollTouchDown(sa::WidgetIDs::WIDGET_PLAYER_INFO);
+	if (down) {
+		g_weaponCycle.idleUntouchedFrames = 0;
+		return;
+	}
+
+	if (g_weaponCycle.idleUntouchedFrames < 255) {
+		++g_weaponCycle.idleUntouchedFrames;
+	}
+
+	if (g_weaponCycle.idleUntouchedFrames >= 2) {
+		if (g_weaponCycle.evaluatedLeftFrame != prevFrame) {
+			g_weaponCycle.prevRawLeft = false;
+		}
+		if (g_weaponCycle.evaluatedRightFrame != prevFrame) {
+			g_weaponCycle.prevRawRight = false;
+		}
+		if (!g_weaponCycle.prevRawLeft && !g_weaponCycle.prevRawRight) {
+			g_weaponCycle.gestureConsumed = false;
+		}
+	}
+}
+
 DECL_HOOK(void, CTouchInterface_Clear)
 {
 	CTouchInterface_Clear();
+	TickTouchWeaponCycle();
 	TickTouchCombatInput();
 }
 
