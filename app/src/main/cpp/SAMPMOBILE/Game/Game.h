@@ -39,6 +39,7 @@ public:
 
 	void ToggleThePassingOfTime(bool bOnOff);
 	void EnableClock(bool bEnable);
+	[[nodiscard]] bool IsClockEnabled() const { return m_clockEnabled; }
 	void EnableZoneNames(bool bEnable);
 	void SetWorldTime(int iHour, int iMinute);
 	void GetWorldTime(int* iHour, int* iMinute);

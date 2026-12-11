@@ -14,44 +14,42 @@
 #include "../GameSA/include/Enums/WidgetIDs.h"
 
 extern sa::CPlayerInfo* WORLD_PLAYERS;
+extern Game* pGame;
 
 namespace {
 
-// PC HUD layout constants in 640x448 screen space (from sa_modern Core/dma.h & hud.h).
-constexpr float kDefaultHudWidth = 640.0f;
+// Height-normalized 448p layout so widescreen phones (16:9 / 20:9 / 21:9) preserve
+// exact PC GTA:SA HUD aspect ratio without horizontal stretching or gaps.
 constexpr float kDefaultHudHeight = 448.0f;
 
-constexpr float kRightMargin = 32.0f;
-constexpr float kClockY = 22.0f;
-constexpr float kMoneyY = 89.0f;
-constexpr float kNumbersScaleX = 0.55f;
-constexpr float kNumbersScaleY = 1.1f;
+constexpr float kHudRightMargin = 24.0f;
+constexpr float kHudTopMargin = 16.0f;
 
-constexpr float kBarHeight = 9.0f;
-constexpr float kArmourX = 94.0f;
-constexpr float kArmourY = 48.0f;
-constexpr float kBreathX = 94.0f;
-constexpr float kBreathY = kArmourY + kBarHeight + 5.0f;
-constexpr float kHealthX = 141.0f;
-constexpr float kHealthY = kBreathY + kBarHeight + 6.0f;
+constexpr float kWeaponIconWidth = 60.0f;
+constexpr float kWeaponIconHeight = 56.0f;
+constexpr float kBarGap = 5.0f;
+constexpr float kBarWidth = 100.0f;
+constexpr float kBarHeight = 10.5f;
+constexpr float kBarSpacing = 4.0f;
+constexpr float kTotalHudWidth = kWeaponIconWidth + kBarGap + kBarWidth;
 
-constexpr float kHealthBarWidth = 109.0f;
-constexpr float kArmourBarWidth = 62.0f;
-constexpr float kBreathBarWidth = 62.0f;
+constexpr float kClockScaleX = 0.88f;
+constexpr float kClockScaleY = 1.35f;
 
-constexpr float kWeaponY = 20.0f;
-constexpr float kWeaponIconWidth = 47.0f;
-constexpr float kWeaponIconHeight = 58.0f;
-constexpr float kWeaponIconScreenPart = 0.17343046f;
-constexpr float kAmmoYOffset = 43.0f;
-constexpr float kSmallTextScaleX = 0.3f;
-constexpr float kSmallTextScaleY = 0.7f;
+// Calibrated against libGTASA.so Mobile CFont so $00000000 spans the full HUD width
+// directly underneath both the Weapon Box and Health Bar.
+constexpr float kMoneyScaleX = 1.14f;
+constexpr float kMoneyScaleY = 1.75f;
+constexpr float kMoneyTopGap = 1.0f;
 
-constexpr float kWantedX = 29.0f;
-constexpr float kWantedY = 114.0f;
-constexpr float kWantedStarSpacing = 18.0f;
-constexpr float kWantedScaleX = 0.605f;
-constexpr float kWantedScaleY = 1.21f;
+constexpr float kAmmoScaleX = 0.62f;
+constexpr float kAmmoScaleY = 1.05f;
+constexpr float kAmmoYFraction = 0.72f;
+
+constexpr float kWantedTopGap = 24.0f;
+constexpr float kWantedStarSpacing = 18.5f;
+constexpr float kWantedScaleX = 0.90f;
+constexpr float kWantedScaleY = 1.55f;
 
 constexpr int kNumWantedStars = 6;
 constexpr uint32_t kWantedFlashTimeMs = 2000;
@@ -60,7 +58,6 @@ constexpr uint32_t kBreathLingerTimeMs = 500;
 constexpr int32_t kMaxAmmoShown = 9999;
 constexpr int16_t kNoClipSize = 1000;
 constexpr int32_t kFlamethrowerAmmoScale = 10;
-constexpr float kMaxHealthLimitPC = 176.0f;
 
 constexpr int16_t kHudFlashArmour = 3;
 constexpr int16_t kHudFlashHealth = 4;
@@ -85,36 +82,28 @@ constexpr uintptr_t kWidgetPlayerInfoWeaponRectOffset = VER_x32 ? 152 : 176;
 struct HudScreenMetrics {
 	float screenW;
 	float screenH;
-	float multX;
-	float multY;
+	float unit;
 
-	float scaleX(float x) const { return x * multX; }
-	float scaleY(float y) const { return y * multY; }
-	float rightX(float x) const { return screenW - scaleX(x); }
+	float s(float v) const { return v * unit; }
+	float hudRight() const { return screenW - s(kHudRightMargin); }
+	float hudLeft() const { return hudRight() - s(kTotalHudWidth); }
+	float barLeft() const { return hudRight() - s(kBarWidth); }
 };
 
 HudScreenMetrics getScreenMetrics()
 {
 	const float w = static_cast<float>(sa::RsGlobal->screenWidth);
 	const float h = static_cast<float>(sa::RsGlobal->screenHeight);
-	return {w, h, w / kDefaultHudWidth, h / kDefaultHudHeight};
+	return {w, h, h / kDefaultHudHeight};
 }
 
 sa::CRect computeWeaponRect(const HudScreenMetrics& m)
 {
-	const float left = m.screenW - (m.scaleX(kRightMargin) + m.screenW * kWeaponIconScreenPart);
-	const float top = m.scaleY(kWeaponY);
-	const float width = m.scaleX(kWeaponIconWidth);
-	const float height = m.scaleY(kWeaponIconHeight);
+	const float left = m.hudLeft();
+	const float top = m.s(kHudTopMargin);
+	const float width = m.s(kWeaponIconWidth);
+	const float height = m.s(kWeaponIconHeight);
 	return sa::CRect(left, top, left + width, top + height);
-}
-
-float getYPosBasedOnHealth(uint8_t maxHealth, float initialPos, int8_t adjuster, float hudMultY)
-{
-	if (maxHealth <= 100) {
-		return initialPos - static_cast<float>(adjuster) * hudMultY;
-	}
-	return initialPos;
 }
 
 uint8_t scaleAlpha(uint8_t baseAlpha, float factor)
@@ -139,7 +128,7 @@ void drawSpriteTexture(RwTexture* texture, const sa::CRect& rect, const RGBA& co
 	Memory::callFunction("_ZN9CSprite2d4DrawERK5CRectRK5CRGBA", &sprite, &rect, &color);
 }
 
-void drawBarChart(float x, float y, float w, float h, float value, bool border, const RGBA& color, float hudMultY)
+void drawBarChart(float x, float y, float w, float h, float value, bool border, const RGBA& color, float unit)
 {
 	const float clamped = std::clamp(value, 0.0f, 100.0f);
 	const float fillRight = std::min(x + clamped / 100.0f * w, x + w);
@@ -147,17 +136,21 @@ void drawBarChart(float x, float y, float w, float h, float value, bool border, 
 	const sa::CRect fillRect(x, y, fillRight, y + h);
 	drawSpriteRect(fillRect, color);
 
-	const RGBA bgColor(color.R / 2, color.G / 2, color.B / 2, color.A);
+	const RGBA bgColor(
+		static_cast<uint8_t>(color.R * 2 / 5),
+		static_cast<uint8_t>(color.G * 2 / 5),
+		static_cast<uint8_t>(color.B * 2 / 5),
+		color.A);
 	const sa::CRect bgRect(fillRight, y, x + w, y + h);
 	drawSpriteRect(bgRect, bgColor);
 
 	if (border) {
-		const float borderW = std::max(hudMultY, 1.0f);
+		const float borderW = std::max(1.5f * unit, 1.5f);
 		const RGBA black(0, 0, 0, color.A);
 		drawSpriteRect(sa::CRect(x, y, x + w, y + borderW), black);
-		drawSpriteRect(sa::CRect(x, y + h, x + w, y + h - borderW), black);
+		drawSpriteRect(sa::CRect(x, y + h - borderW, x + w, y + h), black);
 		drawSpriteRect(sa::CRect(x, y, x + borderW, y + h), black);
-		drawSpriteRect(sa::CRect(x + w, y, x + w - borderW, y + h), black);
+		drawSpriteRect(sa::CRect(x + w - borderW, y, x + w, y + h), black);
 	}
 }
 
@@ -301,23 +294,23 @@ void drawWeaponAmmo(sa::CPed* pPed, const HudScreenMetrics& m, const sa::CRect& 
 	RGBA textColor(172, 203, 241, alpha); // HUD_COLOUR_LIGHTBLUE
 
 	CFont::SetBackground(0, 0);
-	CFont::SetScale(m.scaleX(kSmallTextScaleX), m.scaleY(kSmallTextScaleY));
+	CFont::SetScale(m.s(kAmmoScaleX), m.s(kAmmoScaleY));
 	CFont::SetOrientation(kOrientCentre);
 	CFont::SetCentreSize(m.screenW);
 	CFont::SetProportional(1);
 	CFont::SetDropShadowPosition(0);
-	CFont::SetEdge(1);
+	CFont::SetEdge(2);
 	CFont::SetDropColor(&dropColor);
 	CFont::SetFontStyle(kFontStyleStandard);
 	CFont::SetColor(&textColor);
 
 	const float textX = rectWeapon.left + (rectWeapon.right - rectWeapon.left) * 0.5f;
-	const float textY = rectWeapon.bottom + m.scaleY(kAmmoYOffset);
+	const float textY = rectWeapon.top + (rectWeapon.bottom - rectWeapon.top) * kAmmoYFraction;
 	CFont::PrintString(textX, textY, ammoBuf);
 	CFont::SetEdge(0);
 }
 
-void drawWantedStars(const sa::CPlayerInfo& playerInfo, const HudScreenMetrics& m, uint8_t maxHealth, uint8_t alpha)
+void drawWantedStars(const sa::CPlayerInfo& playerInfo, const HudScreenMetrics& m, float moneyY, uint8_t alpha)
 {
 	uintptr_t pWanted = reinterpret_cast<uintptr_t>(playerInfo.m_pPed->m_pPlayerData ? playerInfo.m_pPed->m_pPlayerData->m_pWanted : nullptr);
 	if (!pWanted) {
@@ -351,14 +344,14 @@ void drawWantedStars(const sa::CPlayerInfo& playerInfo, const HudScreenMetrics& 
 	CFont::SetFontStyle(kFontStyleBank);
 	CFont::SetDropShadowPosition(0);
 
-	float textX = m.rightX(kWantedX);
-	const float baseY = getYPosBasedOnHealth(maxHealth, m.scaleY(kWantedY), 12, m.multY);
+	float textX = m.hudRight();
+	const float baseY = moneyY + m.s(kWantedTopGap);
 
 	for (int32_t starIdx = 0; starIdx < kNumWantedStars; ++starIdx) {
 		RGBA dropColor(0, 0, 0, alpha);
 		CFont::SetEdge(1);
 		CFont::SetDropColor(&dropColor);
-		CFont::SetScale(m.scaleX(kWantedScaleX), m.scaleY(kWantedScaleY));
+		CFont::SetScale(m.s(kWantedScaleX), m.s(kWantedScaleY));
 
 		if (wantedLevel > starIdx &&
 			((nowMs - lastChanged) > kWantedFlashTimeMs || flash4)) {
@@ -375,11 +368,11 @@ void drawWantedStars(const sa::CPlayerInfo& playerInfo, const HudScreenMetrics& 
 			RGBA outlineColor(0, 0, 0, scaleAlpha(alpha, 0.7f));
 			CFont::SetEdge(0);
 			CFont::SetColor(&outlineColor);
-			CFont::SetScale(m.scaleX(kWantedScaleX) * 1.2f, m.scaleY(kWantedScaleY) * 1.2f);
-			CFont::PrintString(textX, baseY - m.scaleY(2.0f), "]");
+			CFont::SetScale(m.s(kWantedScaleX) * 1.2f, m.s(kWantedScaleY) * 1.2f);
+			CFont::PrintString(textX, baseY - m.s(2.0f), "]");
 		}
 
-		textX -= m.scaleX(kWantedStarSpacing);
+		textX -= m.s(kWantedStarSpacing);
 	}
 
 	CFont::SetEdge(0);
@@ -397,13 +390,15 @@ void drawPcPlayerInfo(uintptr_t widgetPtr)
 	sa::CPed* pPed = playerInfo.m_pPed;
 	if (!pPed) return;
 
-	const uint8_t widgetAlpha = *reinterpret_cast<uint8_t*>(widgetPtr + kWidgetColorAlphaOffset);
-	if (widgetAlpha == 0) return;
+	const uint8_t rawAlpha = *reinterpret_cast<uint8_t*>(widgetPtr + kWidgetColorAlphaOffset);
+	if (rawAlpha == 0) return;
+	// Mobile CWidget caps idle alpha around ~190; normalize to full 255 for crisp PC HUD opacity while preserving fade-out.
+	const uint8_t widgetAlpha = static_cast<uint8_t>(std::min<int>(255, (static_cast<int>(rawAlpha) * 255) / 190));
 
 	const HudScreenMetrics m = getScreenMetrics();
-	const uint8_t maxHealth = playerInfo.MaxHealth > 0
-		? playerInfo.MaxHealth
-		: static_cast<uint8_t>(std::clamp(pPed->m_fMaxHealth, 1.0f, 255.0f));
+	const sa::CRect rectWeapon = computeWeaponRect(m);
+
+	const float maxHealth = std::max(pPed->m_fMaxHealth > 1.0f ? pPed->m_fMaxHealth : 100.0f, pPed->m_fHealth);
 	const float maxArmour = playerInfo.MaxArmour > 0 ? static_cast<float>(playerInfo.MaxArmour) : 100.0f;
 
 	const auto* pTimerMs = g_saSym->GetSymbol<uint32_t*>("_ZN6CTimer22m_snTimeInMillisecondsE");
@@ -413,8 +408,8 @@ void drawPcPlayerInfo(uintptr_t widgetPtr)
 	const auto* pItemToFlash = g_saSym->GetSymbol<int16_t*>("_ZN4CHud13m_ItemToFlashE");
 	const int16_t itemToFlash = pItemToFlash ? *pItemToFlash : -1;
 
-	// Clock (top-right, right-aligned)
-	{
+	// Clock (top-right above bars, only drawn when enabled by the server)
+	if (pGame && pGame->IsClockEnabled()) {
 		const auto* pHours = g_saSym->GetSymbol<uint8_t*>("_ZN6CClock18ms_nGameClockHoursE");
 		const auto* pMins = g_saSym->GetSymbol<uint8_t*>("_ZN6CClock20ms_nGameClockMinutesE");
 		const uint8_t hours = pHours ? *pHours : 0;
@@ -424,10 +419,10 @@ void drawPcPlayerInfo(uintptr_t widgetPtr)
 		std::snprintf(clockBuf, sizeof(clockBuf), "%02d:%02d", hours, mins);
 
 		RGBA dropColor(0, 0, 0, widgetAlpha);
-		RGBA clockColor(225, 225, 225, widgetAlpha); // PC HUD_COLOUR_WHITE
+		RGBA clockColor(225, 225, 225, widgetAlpha);
 
 		CFont::SetBackground(0, 0);
-		CFont::SetScale(m.scaleX(kNumbersScaleX), m.scaleY(kNumbersScaleY));
+		CFont::SetScale(m.s(kClockScaleX), m.s(kClockScaleY));
 		CFont::SetProportional(0);
 		CFont::SetFontStyle(kFontStyleHeading);
 		CFont::SetOrientation(kOrientRight);
@@ -436,28 +431,22 @@ void drawPcPlayerInfo(uintptr_t widgetPtr)
 		CFont::SetEdge(2);
 		CFont::SetDropColor(&dropColor);
 		CFont::SetColor(&clockColor);
-		CFont::PrintString(m.rightX(kRightMargin), m.scaleY(kClockY), clockBuf);
+		CFont::PrintString(m.hudRight(), rectWeapon.top, clockBuf);
 		CFont::SetEdge(0);
 	}
 
-	// Armour bar (above health on PC)
-	if (itemToFlash != kHudFlashArmour || flash8) {
-		if (pPed->m_fArmour > 1.0f) {
-			const float armourPct = pPed->m_fArmour / maxArmour * 100.0f;
-			const RGBA whiteColor(225, 225, 225, widgetAlpha);
-			drawBarChart(
-				m.rightX(kArmourX),
-				getYPosBasedOnHealth(maxHealth, m.scaleY(kArmourY), 3, m.multY),
-				m.scaleX(kArmourBarWidth),
-				m.scaleY(kBarHeight),
-				armourPct,
-				true,
-				whiteColor,
-				m.multY);
-		}
-	}
+	const float barX = m.barLeft();
+	const float barW = m.s(kBarWidth);
+	const float barH = m.s(kBarHeight);
+	const float stepY = barH + m.s(kBarSpacing);
 
-	// Breath bar (shown while swimming, drowning in vehicle, or lingering 500ms)
+	// Bottom of Health Bar aligns near bottom of Weapon Box, just like PC HUD.
+	const float healthY = rectWeapon.bottom - barH - m.s(2.0f);
+	float nextBarY = healthY - stepY;
+
+	// Breath bar (directly above health bar while swimming / drowning)
+	bool showBreath = false;
+	float breathPct = 100.0f;
 	if (pPed->m_pIntelligence && pPed->m_pPlayerData) {
 		static uint32_t s_lastBreathTime = 0;
 		const bool isSwimming = Memory::callFunction<uintptr_t>("_ZNK16CPedIntelligence11GetTaskSwimEv", pPed->m_pIntelligence) != 0;
@@ -475,51 +464,46 @@ void drawPcPlayerInfo(uintptr_t widgetPtr)
 
 		if (isSwimming || inDrowningVehicle || breathLowAndLingering) {
 			s_lastBreathTime = nowMs;
-			if (itemToFlash != kHudFlashBreath || flash8) {
-				const float breathPct = (pPed->m_pPlayerData->m_fBreath / maxBreath) * 100.0f;
-				const RGBA lightBlueColor(172, 203, 241, widgetAlpha);
-				drawBarChart(
-					m.rightX(kBreathX),
-					getYPosBasedOnHealth(maxHealth, m.scaleY(kBreathY), 6, m.multY),
-					m.scaleX(kBreathBarWidth),
-					m.scaleY(kBarHeight),
-					breathPct,
-					true,
-					lightBlueColor,
-					m.multY);
-			}
+			showBreath = true;
+			breathPct = (pPed->m_pPlayerData->m_fBreath / maxBreath) * 100.0f;
 		}
 	}
 
-	// Health bar (below armour/breath, right-aligned inside 109px PC slot)
-	if ((itemToFlash != kHudFlashHealth || flash8) &&
-		(static_cast<int32_t>(pPed->m_fHealth) >= kHealthFlashLevel || flash8)) {
-		const float fullWidth = m.scaleX(kHealthBarWidth);
-		const float barWidth = std::min(fullWidth, static_cast<float>(maxHealth) * m.multX * kHealthBarWidth / kMaxHealthLimitPC);
-		const float healthPct = pPed->m_fHealth * 100.0f / static_cast<float>(maxHealth);
-		const RGBA redColor(180, 25, 29, widgetAlpha);
-		drawBarChart(
-			m.rightX(kHealthX) + (fullWidth - barWidth),
-			getYPosBasedOnHealth(maxHealth, m.scaleY(kHealthY), 10, m.multY),
-			barWidth,
-			m.scaleY(kBarHeight),
-			healthPct,
-			true,
-			redColor,
-			m.multY);
+	if (showBreath) {
+		if (itemToFlash != kHudFlashBreath || flash8) {
+			const RGBA lightBlueColor(172, 203, 241, widgetAlpha);
+			drawBarChart(barX, nextBarY, barW, barH, breathPct, true, lightBlueColor, m.unit);
+		}
+		nextBarY -= stepY;
 	}
 
-	// Money ($00000000 zero-padded like PC)
+	// Armour bar (above breath / health)
+	if (pPed->m_fArmour > 1.0f && (itemToFlash != kHudFlashArmour || flash8)) {
+		const float armourPct = pPed->m_fArmour / maxArmour * 100.0f;
+		const RGBA whiteColor(225, 225, 225, widgetAlpha);
+		drawBarChart(barX, nextBarY, barW, barH, armourPct, true, whiteColor, m.unit);
+	}
+
+	// Health bar (full width slot next to lower half of Weapon Box)
+	if ((itemToFlash != kHudFlashHealth || flash8) &&
+		(static_cast<int32_t>(pPed->m_fHealth) >= kHealthFlashLevel || flash8)) {
+		const float healthPct = pPed->m_fHealth * 100.0f / maxHealth;
+		const RGBA redColor(180, 25, 29, widgetAlpha);
+		drawBarChart(barX, healthY, barW, barH, healthPct, true, redColor, m.unit);
+	}
+
+	// Money ($00000000 zero-padded, spanning full HUD width below Weapon Box + Health Bar)
+	const float moneyY = rectWeapon.bottom + m.s(kMoneyTopGap);
 	{
 		const int32_t score = playerInfo.DisplayScore;
 		char moneyBuf[32]{};
 		RGBA moneyColor;
 		if (score >= 0) {
-			moneyColor = RGBA(54, 104, 44, widgetAlpha); // HUD_COLOUR_GREEN
+			moneyColor = RGBA(57, 109, 48, widgetAlpha);
 			std::snprintf(moneyBuf, sizeof(moneyBuf), "$%08lld", static_cast<long long>(score));
 		}
 		else {
-			moneyColor = RGBA(180, 25, 29, widgetAlpha); // HUD_COLOUR_RED
+			moneyColor = RGBA(180, 25, 29, widgetAlpha);
 			const long long absScore = -static_cast<long long>(score);
 			std::snprintf(moneyBuf, sizeof(moneyBuf), "-$%07lld", absScore);
 		}
@@ -527,7 +511,7 @@ void drawPcPlayerInfo(uintptr_t widgetPtr)
 		RGBA dropColor(0, 0, 0, widgetAlpha);
 		CFont::SetProportional(0);
 		CFont::SetBackground(0, 0);
-		CFont::SetScale(m.scaleX(kNumbersScaleX), m.scaleY(kNumbersScaleY));
+		CFont::SetScale(m.s(kMoneyScaleX), m.s(kMoneyScaleY));
 		CFont::SetOrientation(kOrientRight);
 		CFont::SetRightJustifyWrap(0.0f);
 		CFont::SetFontStyle(kFontStyleHeading);
@@ -535,20 +519,16 @@ void drawPcPlayerInfo(uintptr_t widgetPtr)
 		CFont::SetEdge(2);
 		CFont::SetDropColor(&dropColor);
 		CFont::SetColor(&moneyColor);
-		CFont::PrintString(
-			m.rightX(kRightMargin),
-			getYPosBasedOnHealth(maxHealth, m.scaleY(kMoneyY), 12, m.multY),
-			moneyBuf);
+		CFont::PrintString(m.hudRight(), moneyY, moneyBuf);
 		CFont::SetEdge(0);
 	}
 
 	// Weapon / Fist icon & Ammo
-	const sa::CRect rectWeapon = computeWeaponRect(m);
 	drawWeaponIcon(pPed, rectWeapon, widgetAlpha);
 	drawWeaponAmmo(pPed, m, rectWeapon, widgetAlpha);
 
 	// Wanted stars
-	drawWantedStars(playerInfo, m, maxHealth, widgetAlpha);
+	drawWantedStars(playerInfo, m, moneyY, widgetAlpha);
 }
 
 DECL_HOOK(void, CWidgetPlayerInfo_Update, uintptr_t _this)
